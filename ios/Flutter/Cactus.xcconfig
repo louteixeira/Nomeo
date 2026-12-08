@@ -1,0 +1,7 @@
+// Links the prebuilt Cactus static library (release 4.2.2) into Runner.
+// Device builds only: there is no simulator slice in native/ios-arm64.
+// Dart finds the symbols with DynamicLibrary.process(), so they must survive
+// dead-stripping (-force_load) and symbol stripping (STRIP_STYLE).
+CACTUS_LDFLAGS[sdk=iphoneos*] = -force_load "$(PROJECT_DIR)/../native/ios-arm64/libcactus.a" -lc++
+OTHER_LDFLAGS = $(inherited) $(CACTUS_LDFLAGS)
+STRIP_STYLE = non-global

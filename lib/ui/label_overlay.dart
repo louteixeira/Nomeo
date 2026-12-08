@@ -1,0 +1,230 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../engine/anchor.dart';
+import '../engine/mirage_result.dart';
+
+/// Maps normalised image coordinates onto a widget showing that image with
+/// BoxFit.cover (centred, cropped on the long side).
+class CoverMapping {
+  CoverMapping(Size image, this.view) {
+    final scale = (view.width / image.width) > (view.height / image.height)
+        ? view.width / image.width
+        : view.height / image.height;
+    shown = Size(image.width * scale, image.height * scale);
+    offset = Offset((view.width - shown.width) / 2, (view.height - shown.height) / 2);
+  }
+
+  final Size view;
+  late final Size shown;
+  late final Offset offset;
+
+  Offset point(Offset n) =>
+      offset + Offset(n.dx * shown.width, n.dy * shown.height);
+
+  Rect rect(Rect n) => Rect.fromPoints(point(n.topLeft), point(n.bottomRight));
+}
+
+/// Word stickers on top of the camera image, plus the selected outline.
+/// Names are shown exactly as Mirage returned them.
+class LabelOverlay extends StatelessWidget {
+  const LabelOverlay({
+    super.key,
+    required this.labels,
+    required this.frameSize,
+    required this.selected,
+    required this.onTap,
+    this.showAllAreas = false,
+  });
+
+  /// Briefly true after a scan: outlines every labelled object, then fades.
+  final bool showAllAreas;
+  final List<MirageObject> labels;
+  final Size frameSize;
+
+  /// Index into [labels] of the tapped sticker, if any.
+  final int? selected;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final map = CoverMapping(frameSize, constraints.biggest);
+      final anchors = stickerAnchors(labels, frameSize);
+      double area(int i) => labels[i].box.width * labels[i].box.height;
+      // Draw small objects last so their stickers sit on top.
+      final ordered = [for (var i = 0; i < labels.length; i++) i]
+        ..sort((a, b) => area(b).compareTo(area(a)));
+      final sel = selected;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: showAllAreas && sel == null ? 1 : 0,
+              duration: Duration(milliseconds: showAllAreas ? 150 : 700),
+              child: CustomPaint(
+                painter: _AllAreasPainter(labels: labels, map: map),
+              ),
+            ),
+          ),
+          if (sel != null)
+            IgnorePointer(
+              child: CustomPaint(
+                painter: _SpotlightPainter(label: labels[sel], map: map),
+              ),
+            ),
+          for (final i in ordered)
+            _positioned(map, i, anchors[i], constraints.biggest),
+        ],
+      );
+    });
+  }
+
+  Widget _positioned(CoverMapping map, int i, Offset anchor, Size view) {
+    final c = map.point(anchor);
+    const pad = 48.0;
+    return Positioned(
+      key: ValueKey(i),
+      left: c.dx.clamp(pad, view.width - pad),
+      top: c.dy.clamp(pad, view.height - pad),
+      child: FractionalTranslation(
+        translation: const Offset(-0.5, -0.5),
+        child: WordSticker(
+          name: labels[i].name,
+          selected: i == selected,
+          onTap: () => onTap(i),
+        ),
+      ),
+    );
+  }
+}
+
+class WordSticker extends StatelessWidget {
+  const WordSticker({
+    super.key,
+    required this.name,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final text = Text(
+      name,
+      style: const TextStyle(
+        color: Color(0xFF111827),
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        height: 1.1,
+      ),
+    );
+    return AnimatedScale(
+      duration: const Duration(milliseconds: 150),
+      scale: selected ? 1.12 : 1,
+      child: Material(
+        color: Colors.white,
+        elevation: selected ? 8 : 3,
+        shadowColor: Colors.black54,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: selected ? accent : Colors.transparent,
+            width: 2.5,
+          ),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: text,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Path _areaPath(MirageObject o, CoverMapping map) {
+  if (o.outline.length >= 3) {
+    return Path()..addPolygon(o.outline.map(map.point).toList(), true);
+  }
+  return Path()
+    ..addRRect(
+        RRect.fromRectAndRadius(map.rect(o.box), const Radius.circular(12)));
+}
+
+/// Every labelled object's outline, each in its own colour.
+class _AllAreasPainter extends CustomPainter {
+  _AllAreasPainter({required this.labels, required this.map});
+
+  final List<MirageObject> labels;
+  final CoverMapping map;
+
+  static const _palette = [
+    Color(0xFF22D3EE), Color(0xFFF472B6), Color(0xFFA3E635), Color(0xFFFBBF24),
+    Color(0xFF818CF8), Color(0xFFFB923C), Color(0xFF34D399), Color(0xFFE879F9),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < labels.length; i++) {
+      final color = _palette[i % _palette.length];
+      final path = _areaPath(labels[i], map);
+      canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.18));
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AllAreasPainter old) =>
+      old.labels != labels || old.map.view != map.view;
+}
+
+/// The tapped object: everything else is dimmed, so the area shows on any
+/// background (a white outline alone vanished on white objects and walls).
+class _SpotlightPainter extends CustomPainter {
+  _SpotlightPainter({required this.label, required this.map});
+
+  final MirageObject label;
+  final CoverMapping map;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _areaPath(label, map);
+    final outside = Path.combine(
+        PathOperation.difference, Path()..addRect(Offset.zero & size), path);
+    canvas.drawPath(outside, Paint()..color = Colors.black.withValues(alpha: 0.5));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.black54
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SpotlightPainter old) =>
+      old.label != label || old.map.view != map.view;
+}

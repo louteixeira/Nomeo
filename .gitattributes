@@ -1,0 +1,10 @@
+# Normalise line endings for text; keep shell scripts LF
+* text=auto
+*.sh text eol=lf
+gradlew text eol=lf
+
+# Model weights and native libraries: binary, no diffs
+*.cact binary
+*.a binary
+*.so binary
+*.jar binary

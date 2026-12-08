@@ -1,0 +1,396 @@
+import 'dart:async';
+
+import 'dart:io';
+
+import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../engine/mirage_engine.dart';
+import '../engine/mirage_result.dart';
+import '../languages.dart';
+import '../speech.dart';
+import 'label_overlay.dart';
+import 'sheets.dart';
+
+class CameraScreen extends StatefulWidget {
+  const CameraScreen({
+    super.key,
+    required this.engine,
+    this.engineError,
+  });
+
+  final MirageEngine? engine;
+  final String? engineError;
+
+  @override
+  State<CameraScreen> createState() => _CameraScreenState();
+}
+
+class _CameraScreenState extends State<CameraScreen>
+    with WidgetsBindingObserver {
+  final _speech = Speech();
+
+  CameraController? _camera;
+  String? _cameraError;
+
+  Language _language = languages.first;
+  Map<String, Object?> _options = Map.of(kDefaultDescribeOptions);
+
+  bool _scanning = false;
+  Uint8List? _photo;
+  Size? _frameSize;
+  List<MirageObject> _labels = const [];
+  int? _selected;
+  bool _flashAreas = false;
+  Timer? _flashTimer;
+  ScanResult? _last;
+  String? _scanError;
+
+  bool get _frozen => _photo != null;
+
+  /// Mirage names objects in English by default, so English sends nothing.
+  String? get _mirageLanguage => _language.code == 'en' ? null : _language.code;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initCamera();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _camera?.dispose();
+    _flashTimer?.cancel();
+    _speech.stop();
+    widget.engine?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final camera = _camera;
+    if (state == AppLifecycleState.inactive) {
+      _camera = null;
+      camera?.dispose();
+      if (mounted) setState(() {});
+    } else if (state == AppLifecycleState.resumed && camera == null) {
+      _initCamera();
+    }
+  }
+
+  Future<void> _initCamera() async {
+    try {
+      final cameras = await availableCameras();
+      final back = cameras.firstWhere(
+        (c) => c.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+      final controller = CameraController(
+        back,
+        ResolutionPreset.veryHigh,
+        enableAudio: false,
+      );
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _camera = controller;
+        _cameraError = null;
+      });
+    } on CameraException catch (e) {
+      setState(() => _cameraError = 'Camera: ${e.description ?? e.code}');
+    } catch (e) {
+      setState(() => _cameraError = 'Camera: $e');
+    }
+  }
+
+  // --- Scanning -----------------------------------------------------------
+
+  /// Keeps the exact photo Mirage saw and its answer, to compare against
+  /// Cactus's reference runner. On Android they land in
+  /// /sdcard/Android/data/com.nomeo.app/files/scans (readable with adb pull).
+  Future<void> _saveScan(Uint8List jpeg, ScanResult r) async {
+    try {
+      final base = await getExternalStorageDirectory() ??
+          await getApplicationDocumentsDirectory();
+      final dir = await Directory('${base.path}/scans').create(recursive: true);
+      final name = '${DateTime.now().toIso8601String().replaceAll(':', '-')}'
+          '_${_mirageLanguage ?? 'en'}';
+      await File('${dir.path}/$name.jpg').writeAsBytes(jpeg);
+      await File('${dir.path}/$name.json').writeAsString(r.scan.raw);
+    } catch (e) {
+      debugPrint('NOMEO could not save scan: $e');
+    }
+  }
+
+  Future<void> _freeze() async {
+    final camera = _camera;
+    if (camera == null || _scanning) return;
+    setState(() {
+      _scanning = true;
+      _scanError = null;
+    });
+    try {
+      final file = await camera.takePicture();
+      final bytes = await file.readAsBytes();
+      setState(() => _photo = bytes);
+      await _scanPhoto(bytes);
+    } catch (e) {
+      if (mounted) setState(() => _scanError = '$e');
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  /// Runs Mirage on the frozen photo (again after a language change).
+  Future<void> _scanPhoto(Uint8List bytes) async {
+    final engine = widget.engine;
+    if (engine == null) {
+      throw MirageException(widget.engineError ?? 'Mirage is not loaded');
+    }
+    final result = await engine.describeJpeg(bytes,
+        options: _options, language: _mirageLanguage);
+    _saveScan(bytes, result);
+    if (!mounted || _photo != bytes) return;
+    setState(() {
+      _last = result;
+      _scanError = null;
+      _frameSize =
+          Size(result.frameWidth.toDouble(), result.frameHeight.toDouble());
+      _labels = pickStickers(result.scan.objects);
+      _selected = null;
+    });
+    _flashAllAreas();
+  }
+
+  /// Shows every object's area right after a scan, then fades it out.
+  void _flashAllAreas() {
+    _flashTimer?.cancel();
+    setState(() => _flashAreas = true);
+    _flashTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _flashAreas = false);
+    });
+  }
+
+  Future<void> _setLanguage(Language language) async {
+    setState(() => _language = language);
+    final photo = _photo;
+    if (photo == null || _scanning) return;
+    setState(() {
+      _scanning = true;
+      _scanError = null;
+    });
+    try {
+      await _scanPhoto(photo);
+    } catch (e) {
+      if (mounted) setState(() => _scanError = '$e');
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  void _unfreeze() {
+    setState(() {
+      _photo = null;
+      _labels = const [];
+      _selected = null;
+    });
+  }
+
+  void _onStickerTap(int i) {
+    _flashTimer?.cancel();
+    setState(() {
+      _flashAreas = false;
+      _selected = _selected == i ? null : i;
+    });
+    if (_selected == null) return;
+    _speech.say(_labels[i].name, _language);
+  }
+
+  // --- UI -----------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          _imageLayer(),
+          if (_frameSize != null && _labels.isNotEmpty)
+            LabelOverlay(
+              labels: _labels,
+              frameSize: _frameSize!,
+              selected: _selected,
+              onTap: _onStickerTap,
+              showAllAreas: _flashAreas,
+            ),
+          SafeArea(child: _topBar()),
+          Align(alignment: Alignment.bottomCenter, child: _bottomBar()),
+        ],
+      ),
+    );
+  }
+
+  Widget _imageLayer() {
+    final photo = _photo;
+    if (photo != null) {
+      return GestureDetector(
+        onTap: () => setState(() => _selected = null),
+        child: Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true),
+      );
+    }
+    final camera = _camera;
+    if (camera == null || !camera.value.isInitialized) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(
+            _cameraError ?? 'Starting camera…',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white70),
+          ),
+        ),
+      );
+    }
+    final preview = camera.value.previewSize!;
+    return ClipRect(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          // previewSize is landscape; the app is portrait.
+          width: preview.height,
+          height: preview.width,
+          child: CameraPreview(camera),
+        ),
+      ),
+    );
+  }
+
+  Widget _topBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          ActionChip(
+            avatar: Text(_language.code.toUpperCase(),
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            label: Text(_language.name),
+            onPressed: () async {
+              final picked = await showLanguagePicker(context, _language);
+              if (picked != null && picked != _language) _setLanguage(picked);
+            },
+          ),
+          const Spacer(),
+          if (_frozen)
+            IconButton.filledTonal(
+              tooltip: 'Back to camera',
+              icon: const Icon(Icons.close),
+              onPressed: _unfreeze,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bottomBar() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.transparent, Colors.black87],
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _shutter(),
+              const SizedBox(height: 12),
+              _debugLine(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _shutter() {
+    return GestureDetector(
+      onTap: _frozen ? _unfreeze : _freeze,
+      child: Container(
+        width: 76,
+        height: 76,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 4),
+        ),
+        padding: const EdgeInsets.all(5),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: _frozen ? Colors.white24 : Colors.white,
+          ),
+          child: Center(
+            child: _scanning
+                ? const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(strokeWidth: 3),
+                  )
+                : Icon(_frozen ? Icons.refresh : Icons.center_focus_strong,
+                    color: _frozen ? Colors.white : Colors.black87),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "scan 143 ms (frame 12 + Mirage 131) · 6 objects".
+  Widget _debugLine() {
+    final error = _scanError ?? widget.engineError;
+    final r = _last;
+    String text;
+    if (error != null) {
+      text = error;
+    } else if (r == null) {
+      text = widget.engine == null
+          ? 'Mirage not loaded'
+          : 'Mirage loaded in ${widget.engine!.loadMs} ms · tap the button to scan';
+    } else {
+      final found = r.scan.objects.length;
+      text = 'scan ${r.totalMs} ms (frame ${r.convertMs} + Mirage ${r.modelMs})'
+          ' · $found object${found == 1 ? '' : 's'}';
+    }
+    return GestureDetector(
+      onTap: () => showDebugSheet(
+        context,
+        last: _last,
+        error: error,
+        options: _options,
+        onOptions: (o) => setState(() => _options = o),
+      ),
+      child: Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: error != null ? Colors.redAccent : Colors.white70,
+          fontSize: 12,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+}
