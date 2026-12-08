@@ -33,3 +33,9 @@ Update the version, revision and checksums in `tool/fetch_binaries.dart` from th
 ## Debugging
 
 Tap the timing line at the bottom of the camera screen. It shows each detected object, Mirage's raw output, and editable model options.
+
+## License
+
+Nomeo is licensed under [Apache-2.0](LICENSE).
+
+The [Cactus](https://github.com/cactus-compute/cactus) engine and the [Mirage](https://huggingface.co/Cactus-Compute/mirage) model are by Cactus Compute, also under Apache-2.0. They aren't included in this repository; `tool/fetch_binaries.dart` downloads them from Hugging Face.
