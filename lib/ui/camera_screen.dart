@@ -301,6 +301,7 @@ class _CameraScreenState extends State<CameraScreen>
 
   Widget _bottomBar() {
     return Container(
+      width: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
