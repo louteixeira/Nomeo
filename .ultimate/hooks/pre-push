@@ -1,0 +1,10 @@
+#!/bin/sh
+# Nomeo: main changes only through pull requests João merges on GitHub.
+# Installed into the repository's hooks by .ultimate/worktree-setup.sh.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "pre-push: refusing to push to main. Push a feature/<name> branch and open a pull request; João merges it." >&2
+    exit 1
+  fi
+done
+exit 0

@@ -5,17 +5,5 @@
         "sh -e .ultimate/worktree-setup.sh"
       ]
     }
-  },
-  "lander": {
-    "checks": [
-      {
-        "command": "flutter analyze",
-        "timeout": 120
-      },
-      {
-        "command": "flutter test",
-        "timeout": 300
-      }
-    ]
   }
 }
