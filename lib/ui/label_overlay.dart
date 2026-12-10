@@ -33,8 +33,12 @@ class LabelOverlay extends StatelessWidget {
     required this.frameSize,
     required this.selected,
     required this.onTap,
+    this.saved = const {},
     this.showAllAreas = false,
   });
+
+  /// Indexes into [labels] of words already in the deck; they get a tick.
+  final Set<int> saved;
 
   /// Briefly true after a scan: outlines every labelled object, then fades.
   final bool showAllAreas;
@@ -95,6 +99,7 @@ class LabelOverlay extends StatelessWidget {
           name: labels[i].name,
           details: labels[i].details,
           selected: i == selected,
+          saved: saved.contains(i),
           onTap: () => onTap(i),
         ),
       ),
@@ -108,10 +113,14 @@ class WordSticker extends StatelessWidget {
     required this.name,
     required this.selected,
     required this.onTap,
+    this.saved = false,
     this.details = const [],
   });
 
   final String name;
+
+  /// Shows a small tick: the word is in the deck.
+  final bool saved;
 
   /// Shown under the sticker while it is selected.
   final List<String> details;
@@ -130,7 +139,7 @@ class WordSticker extends StatelessWidget {
         height: 1.1,
       ),
     );
-    final sticker = AnimatedScale(
+    final pill = AnimatedScale(
       duration: const Duration(milliseconds: 150),
       scale: selected ? 1.12 : 1,
       child: Material(
@@ -152,6 +161,25 @@ class WordSticker extends StatelessWidget {
           ),
         ),
       ),
+    );
+    // The tick sits on the corner, outside the pill's layout.
+    final sticker = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        pill,
+        Positioned(
+          right: -6,
+          top: -6,
+          child: IgnorePointer(
+            child: AnimatedScale(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutBack,
+              scale: saved ? 1 : 0,
+              child: _Tick(color: accent),
+            ),
+          ),
+        ),
+      ],
     );
     if (!selected || details.isEmpty) return sticker;
     // The details hang below the sticker without moving it: the Stack keeps
@@ -178,6 +206,28 @@ class WordSticker extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The saved mark on a sticker's corner.
+class _Tick extends StatelessWidget {
+  const _Tick({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2),
+        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 3)],
+      ),
+      child: const Icon(Icons.check, size: 12, color: Colors.white),
     );
   }
 }

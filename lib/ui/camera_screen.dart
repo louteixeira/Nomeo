@@ -11,8 +11,10 @@ import '../engine/mirage_engine.dart';
 import '../engine/mirage_result.dart';
 import '../languages.dart';
 import '../speech.dart';
+import '../words/word_store.dart';
 import 'label_overlay.dart';
 import 'sheets.dart';
+import 'words_screen.dart';
 
 class CameraScreen extends StatefulWidget {
   const CameraScreen({
@@ -31,6 +33,7 @@ class CameraScreen extends StatefulWidget {
 class _CameraScreenState extends State<CameraScreen>
     with WidgetsBindingObserver {
   final _speech = Speech();
+  WordStore? _store;
 
   CameraController? _camera;
   String? _cameraError;
@@ -40,6 +43,13 @@ class _CameraScreenState extends State<CameraScreen>
 
   bool _scanning = false;
   Uint8List? _photo;
+
+  /// Names the frozen photo, so a word keeps one picture per photo.
+  String? _photoId;
+
+  /// The language [_labels] are in (the picker may already show another
+  /// while a re-scan runs).
+  Language? _labelsLanguage;
   Size? _frameSize;
   List<MirageObject> _labels = const [];
   int? _selected;
@@ -58,6 +68,11 @@ class _CameraScreenState extends State<CameraScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initCamera();
+    WordStore.open().then((s) {
+      if (mounted) setState(() => _store = s);
+    }, onError: (Object e) {
+      debugPrint('NOMEO could not open saved words: $e');
+    });
   }
 
   @override
@@ -139,7 +154,10 @@ class _CameraScreenState extends State<CameraScreen>
     try {
       final file = await camera.takePicture();
       final bytes = await file.readAsBytes();
-      setState(() => _photo = bytes);
+      setState(() {
+        _photo = bytes;
+        _photoId = '${DateTime.now().microsecondsSinceEpoch}';
+      });
       await _scanPhoto(bytes);
     } catch (e) {
       if (mounted) setState(() => _scanError = '$e');
@@ -150,6 +168,7 @@ class _CameraScreenState extends State<CameraScreen>
 
   /// Runs Mirage on the frozen photo (again after a language change).
   Future<void> _scanPhoto(Uint8List bytes) async {
+    final language = _language;
     final engine = widget.engine;
     if (engine == null) {
       throw MirageException(widget.engineError ?? 'Mirage is not loaded');
@@ -164,6 +183,7 @@ class _CameraScreenState extends State<CameraScreen>
       _frameSize =
           Size(result.frameWidth.toDouble(), result.frameHeight.toDouble());
       _labels = pickStickers(result.scan.objects);
+      _labelsLanguage = language;
       _selected = null;
     });
     _flashAllAreas();
@@ -198,6 +218,7 @@ class _CameraScreenState extends State<CameraScreen>
   void _unfreeze() {
     setState(() {
       _photo = null;
+      _photoId = null;
       _labels = const [];
       _selected = null;
     });
@@ -210,7 +231,47 @@ class _CameraScreenState extends State<CameraScreen>
       _selected = _selected == i ? null : i;
     });
     if (_selected == null) return;
-    _speech.say(_labels[i].name, _language);
+    final language = _labelsLanguage ?? _language;
+    _speech.say(_labels[i].name, language);
+    _saveWord(_labels[i], language);
+  }
+
+  /// Saves a tapped word in the background; its tick shows once stored.
+  Future<void> _saveWord(MirageObject object, Language language) async {
+    final store = _store, photo = _photo, photoId = _photoId;
+    if (store == null || photo == null || photoId == null) return;
+    try {
+      await store.save(
+        language: language.code,
+        photo: photoId,
+        jpeg: photo,
+        object: object,
+        sceneObjects: _labels,
+      );
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('NOMEO could not save word: $e');
+    }
+  }
+
+  /// Indexes of stickers whose word is in the deck.
+  Set<int> get _savedLabels {
+    final store = _store, language = _labelsLanguage;
+    if (store == null || language == null) return const {};
+    return {
+      for (var i = 0; i < _labels.length; i++)
+        if (store.has(language.code, _labels[i].name)) i,
+    };
+  }
+
+  Future<void> _openWords() async {
+    final store = _store;
+    if (store == null) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) =>
+          WordsScreen(store: store, language: _language, speech: _speech),
+    ));
+    if (mounted) setState(() {});
   }
 
   // --- UI -----------------------------------------------------------------
@@ -228,6 +289,7 @@ class _CameraScreenState extends State<CameraScreen>
               labels: _labels,
               frameSize: _frameSize!,
               selected: _selected,
+              saved: _savedLabels,
               onTap: _onStickerTap,
               showAllAreas: _flashAreas,
             ),
@@ -288,6 +350,12 @@ class _CameraScreenState extends State<CameraScreen>
             },
           ),
           const Spacer(),
+          IconButton.filledTonal(
+            tooltip: 'My words',
+            icon: const Icon(Icons.collections_bookmark_outlined),
+            onPressed: _store == null ? null : _openWords,
+          ),
+          if (_frozen) const SizedBox(width: 8),
           if (_frozen)
             IconButton.filledTonal(
               tooltip: 'Back to camera',
