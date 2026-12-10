@@ -16,7 +16,6 @@
         "command": "flutter test",
         "timeout": 300
       }
-    ],
-    "push": "origin"
+    ]
   }
 }
