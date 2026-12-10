@@ -38,4 +38,27 @@ void main() {
   test('non-object JSON gives an empty scan', () {
     expect(parseMirage('[]').objects, isEmpty);
   });
+
+  test('detail words: description values then position, empty ones dropped', () {
+    // Shape of a German scan from branch #250 (COCO 000000039769).
+    const raw = '''{
+      "scene": {"setting": "innen", "surface": "rosa Decke"},
+      "objects": [
+        {"id": 3, "name": "Hund", "bbox": [535, 78, 981, 776], "score": 0.72,
+         "position": "links",
+         "description": {"color": "grau und weiß", "pattern": "gefleckt",
+                         "posture": "liegend"}},
+        {"id": 1, "name": "Etikett", "bbox": [59, 149, 267, 242], "score": 0.579,
+         "position": "auf dem Hund", "description": null},
+        {"id": 5, "name": "Decke", "bbox": [2, 7, 998, 1000], "score": 0.674,
+         "position": " ", "description": {"color": "rosa", "material": ""}},
+        {"id": 6, "name": "Schüssel", "bbox": [1, 2, 3, 4], "score": 0.5}
+      ]
+    }''';
+    final d = {for (final o in parseMirage(raw).objects) o.name: o.details};
+    expect(d['Hund'], ['grau und weiß', 'gefleckt', 'liegend', 'links']);
+    expect(d['Etikett'], ['auf dem Hund']);
+    expect(d['Decke'], ['rosa']);
+    expect(d['Schüssel'], isEmpty);
+  });
 }

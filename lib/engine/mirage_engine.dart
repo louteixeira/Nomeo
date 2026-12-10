@@ -14,7 +14,7 @@ import 'mirage_result.dart';
 /// the Cactus Python wrapper and blog; the debug sheet can change them.
 const Map<String, Object?> kDefaultDescribeOptions = {
   'sections': ['scene', 'objects'],
-  'fields': ['bbox', 'score', 'mask'],
+  'fields': ['bbox', 'score', 'mask', 'position', 'description'],
   'mask_format': 'largest',
   'max_objects': 24,
 };

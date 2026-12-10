@@ -55,6 +55,8 @@ class LabelOverlay extends StatelessWidget {
       final ordered = [for (var i = 0; i < labels.length; i++) i]
         ..sort((a, b) => area(b).compareTo(area(a)));
       final sel = selected;
+      // The selected sticker goes last, so its detail words sit on top.
+      if (sel != null && ordered.remove(sel)) ordered.add(sel);
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -91,6 +93,7 @@ class LabelOverlay extends StatelessWidget {
         translation: const Offset(-0.5, -0.5),
         child: WordSticker(
           name: labels[i].name,
+          details: labels[i].details,
           selected: i == selected,
           onTap: () => onTap(i),
         ),
@@ -105,9 +108,13 @@ class WordSticker extends StatelessWidget {
     required this.name,
     required this.selected,
     required this.onTap,
+    this.details = const [],
   });
 
   final String name;
+
+  /// Shown under the sticker while it is selected.
+  final List<String> details;
   final bool selected;
   final VoidCallback onTap;
 
@@ -123,7 +130,7 @@ class WordSticker extends StatelessWidget {
         height: 1.1,
       ),
     );
-    return AnimatedScale(
+    final sticker = AnimatedScale(
       duration: const Duration(milliseconds: 150),
       scale: selected ? 1.12 : 1,
       child: Material(
@@ -142,6 +149,61 @@ class WordSticker extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: text,
+          ),
+        ),
+      ),
+    );
+    if (!selected || details.isEmpty) return sticker;
+    // The details hang below the sticker without moving it: the Stack keeps
+    // the sticker's size, and the row is shifted down by its own height.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        sticker,
+        Positioned(
+          left: -120,
+          right: -120,
+          bottom: 0,
+          child: FractionalTranslation(
+            translation: const Offset(0, 1),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [for (final d in details) _DetailChip(d)],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One quiet detail word under a selected sticker (`gefleckt`, `links`).
+class _DetailChip extends StatelessWidget {
+  const _DetailChip(this.word);
+
+  final String word;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const ShapeDecoration(
+        color: Color(0xE6FFFFFF),
+        shape: StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Text(
+          word,
+          style: const TextStyle(
+            color: Color(0xFF374151),
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            height: 1.1,
           ),
         ),
       ),

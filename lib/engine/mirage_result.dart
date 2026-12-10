@@ -8,6 +8,7 @@ class MirageObject {
     required this.box,
     required this.outline,
     required this.score,
+    this.details = const [],
   });
 
   final String name;
@@ -16,6 +17,11 @@ class MirageObject {
   /// Outline as normalised points; empty if Mirage sent no mask.
   final List<Offset> outline;
   final double score;
+
+  /// Detail words in the target language, as Mirage wrote them: the
+  /// description values (colour, material, pattern, posture…) then the
+  /// position. Empty fields are left out.
+  final List<String> details;
 }
 
 /// What the parser hands the app: the objects plus a caption.
@@ -35,7 +41,9 @@ class MirageScan {
 
 /// Parses `cactus_describe` output:
 /// `{"scene": {...}, "objects": [{"name", "bbox": [x1,y1,x2,y2], "score",
-/// "mask": [x,y,x,y,...]}]}`, coordinates on a 0–1000 scale.
+/// "mask": [x,y,x,y,...], "position": "links",
+/// "description": {"color": "grau und weiß", "pattern": "gefleckt"}}]}`,
+/// coordinates on a 0–1000 scale; position and description may be null.
 MirageScan parseMirage(String raw) {
   final json = jsonDecode(raw);
   if (json is! Map<String, dynamic>) {
@@ -66,7 +74,17 @@ MirageObject? _object(Object? o) {
           Offset((mask[i] as num) / 1000, (mask[i + 1] as num) / 1000),
     ],
     score: (o['score'] as num? ?? 1).toDouble(),
+    details: [
+      if (o['description'] case final Map d)
+        for (final v in d.values) ?_word(v),
+      ?_word(o['position']),
+    ],
   );
+}
+
+String? _word(Object? v) {
+  final w = v is String ? v.trim() : '';
+  return w.isEmpty ? null : w;
 }
 
 /// Mirage scores below this are mostly small parts and guesses
