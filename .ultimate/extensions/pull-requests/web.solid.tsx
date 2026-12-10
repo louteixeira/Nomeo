@@ -1,4 +1,4 @@
-import { Check, ExternalLink, LoaderCircle, X } from '@lucide/solid'
+import { Check, ExternalLink, LoaderCircle, Minus, X } from '@lucide/solid'
 import { For, Show } from 'solid-js'
 import { Tool, ToolContent, ToolHeader, ToolOutput, ToolSection } from '@/components/ai/tool.solid.tsx'
 import { actionRef, cn, defineWebExtension, useAction, useToolDuration } from '@/sdk/solid'
@@ -31,6 +31,7 @@ function PullRequestCall(props: SolidToolProps) {
   const duration = useToolDuration(() => props.call)
   const details = () => props.call.details as Details | undefined
   const failed = () => props.call.status === 'error' || !!details()?.error
+  const running = () => props.call.status === 'running' || props.call.status === 'pending'
   const title = () => {
     const pr = details()
     if (pr?.number) return `PR #${pr.number} · ${pr.title}`
@@ -80,7 +81,13 @@ function PullRequestCall(props: SolidToolProps) {
               <div class="flex items-center gap-1.5">
                 <Show
                   when={check.ok !== undefined}
-                  fallback={<LoaderCircle class="size-3 shrink-0 animate-spin text-brand" />}
+                  fallback={
+                    running() ? (
+                      <LoaderCircle class="size-3 shrink-0 animate-spin text-brand" />
+                    ) : (
+                      <Minus class="size-3 shrink-0 text-muted-foreground" />
+                    )
+                  }
                 >
                   {check.ok ? (
                     <Check class="size-3 shrink-0 text-success" />
@@ -88,7 +95,20 @@ function PullRequestCall(props: SolidToolProps) {
                     <X class="size-3 shrink-0 text-error" />
                   )}
                 </Show>
-                <span class={check.ok === false ? 'text-error' : 'text-foreground/90'}>{check.command}</span>
+                <span
+                  class={
+                    check.ok === false
+                      ? 'text-error'
+                      : check.ok === undefined && !running()
+                        ? 'text-muted-foreground'
+                        : 'text-foreground/90'
+                  }
+                >
+                  {check.command}
+                </span>
+                <Show when={check.ok === undefined && !running()}>
+                  <span class="text-muted-foreground">skipped</span>
+                </Show>
                 <Show when={check.seconds !== undefined}>
                   <span class="text-muted-foreground tabular-nums">{check.seconds}s</span>
                 </Show>

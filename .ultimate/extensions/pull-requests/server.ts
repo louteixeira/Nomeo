@@ -111,10 +111,10 @@ export default function pullRequests(host: Host) {
           if (!workspace || workspace.state === 'removed' || !api.env)
             return fail("pull_request runs from a branch's own worktree; this conversation has none.")
           const cwd = workspace.path
-          const tracked = await api.commit(
-            async (tx) => (await tx.doc(PullRequests, ROOT_CONVERSATION_ID)).prs[String(id)],
-            ctx,
-          )
+          const tracked = await api.commit(async (tx) => {
+            const pr = (await tx.doc(PullRequests, ROOT_CONVERSATION_ID)).prs[String(id)]
+            return pr && { ...pr }
+          }, ctx)
           if (tracked && tracked.state !== 'OPEN')
             return fail(`PR #${tracked.number} is ${tracked.state.toLowerCase()}; start a new branch for more work.`)
           if (!tracked) {
@@ -229,7 +229,13 @@ export const actions = {
       main = `fast-forwarded local main by ${behind} commit(s) to ${await git('rev-parse', '--short', 'main')}.`
     }
     const harness = ctx.host.harness()
-    const prs = await harness.commit(async (tx) => ({ ...(await tx.doc(PullRequests, ROOT_CONVERSATION_ID)).prs }), context)
+    const prs = await harness.commit(
+      async (tx) =>
+        Object.fromEntries(
+          Object.entries((await tx.doc(PullRequests, ROOT_CONVERSATION_ID)).prs).map(([key, pr]) => [key, { ...pr }]),
+        ),
+      context,
+    )
     const open = Object.entries(prs).filter(([, pr]) => pr.state === 'OPEN')
     const live = open.length
       ? listed((await ctx.exec('gh', ['pr', 'list', '--state', 'all', '--limit', '200', '--json', 'number,state,title,url'], { cwd })).stdout)
