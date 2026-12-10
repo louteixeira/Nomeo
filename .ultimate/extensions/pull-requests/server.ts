@@ -115,13 +115,17 @@ export default function pullRequests(host: Host) {
             const pr = (await tx.doc(PullRequests, ROOT_CONVERSATION_ID)).prs[String(id)]
             return pr && { ...pr }
           }, ctx)
-          if (tracked) {
+          const closedOnGithub = async () => {
+            if (!tracked) return undefined
             const view = await run(api, ['gh', 'pr', 'view', String(tracked.number), '--json', 'state', '--jq', '.state'], cwd, ctx)
+            if (view.code !== 0) return `gh pr view ${tracked.number} failed; nothing was pushed:\n${tail(view.out, 10)}`
             const state = view.out.trim()
-            if (view.code !== 0) return fail(`gh pr view ${tracked.number} failed:\n${tail(view.out, 10)}`)
-            if (state !== 'OPEN')
-              return fail(`PR #${tracked.number} is ${state.toLowerCase()} on GitHub; nothing was pushed. Start a new branch for more work.`)
+            return state === 'OPEN'
+              ? undefined
+              : `PR #${tracked.number} is ${state.toLowerCase()} on GitHub; nothing was pushed. Start a new branch for more work.`
           }
+          const closed = await closedOnGithub()
+          if (closed) return fail(closed)
           if (!tracked) {
             if (!args.slug || !SLUG.test(args.slug))
               return fail('The first call needs slug in kebab-case, like word-collection.')
@@ -161,9 +165,15 @@ export default function pullRequests(host: Host) {
             if (code !== 0)
               return fail(`${check.command.join(' ')} failed; nothing was pushed. Fix it, commit and call pull_request again.`)
           }
+          const closedNow = await closedOnGithub()
+          if (closedNow) return fail(closedNow)
           const pushed = await run(api, ['git', 'push', 'origin', `${sha}:refs/heads/${branch}`], cwd, ctx, 120)
           if (pushed.code !== 0)
-            return fail(`git push to ${branch} was refused (never forced):\n${tail(pushed.out, 10)}\nIf someone else pushed to it, merge origin/${branch} into your branch first.`)
+            return fail(
+              tracked
+                ? `git push to ${branch} was refused (never forced):\n${tail(pushed.out, 10)}\nIf someone else pushed to it, merge origin/${branch} into your branch first.`
+                : `${branch} already exists on origin with other commits; choose another slug.`,
+            )
           details.pushed = sha.slice(0, 7)
           let pr: Tracked
           if (tracked) {
@@ -172,7 +182,7 @@ export default function pullRequests(host: Host) {
             if (comment.code !== 0) return fail(`Pushed, but gh pr comment failed:\n${tail(comment.out, 10)}`)
             pr = tracked
           } else {
-            const existing = await run(api, ['gh', 'pr', 'list', '--head', branch, '--state', 'open', '--json', 'url', '--jq', '.[0].url'], cwd, ctx)
+            const existing = await run(api, ['gh', 'pr', 'list', '--head', branch, '--state', 'open', '--json', 'url,isCrossRepository', '--jq', '[.[] | select(.isCrossRepository | not)][0].url // ""'], cwd, ctx)
             const created = existing.code === 0 && existing.out.trim()
               ? existing
               : await run(
@@ -252,17 +262,17 @@ export const actions = {
     for (const [key, pr] of open) {
       const id = Number(key) as ConversationId
       const summary = { number: pr.number, conversation: id, url: pr.url, title: pr.title }
-      const { stdout } = await ctx.exec('gh', ['pr', 'view', String(pr.number), '--json', 'state', '--jq', '.state'], { cwd })
-      const state = stdout.trim() as Tracked['state']
-      if (!['OPEN', 'MERGED', 'CLOSED'].includes(state)) {
-        result.failed.push({ ...summary, error: `gh pr view ${pr.number} returned ${JSON.stringify(stdout.slice(0, 80))}` })
-        continue
-      }
-      if (state === 'OPEN') {
-        result.open.push(summary)
-        continue
-      }
       try {
+        const { stdout } = await ctx.exec('gh', ['pr', 'view', String(pr.number), '--json', 'state', '--jq', '.state'], { cwd })
+        const state = stdout.trim() as Tracked['state']
+        if (!['OPEN', 'MERGED', 'CLOSED'].includes(state)) {
+          result.failed.push({ ...summary, error: `gh pr view ${pr.number} returned ${JSON.stringify(stdout.slice(0, 80))}` })
+          continue
+        }
+        if (state === 'OPEN') {
+          result.open.push(summary)
+          continue
+        }
         if (state === 'MERGED') {
           await ctx.host.invoke('conversations', 'conclude', { ids: [id] }, ctx.signal, ctx.conversationId)
           const workspaces = ctx.host.need<Workspaces>({ name: 'workspaces' })
