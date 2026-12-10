@@ -115,8 +115,13 @@ export default function pullRequests(host: Host) {
             const pr = (await tx.doc(PullRequests, ROOT_CONVERSATION_ID)).prs[String(id)]
             return pr && { ...pr }
           }, ctx)
-          if (tracked && tracked.state !== 'OPEN')
-            return fail(`PR #${tracked.number} is ${tracked.state.toLowerCase()}; start a new branch for more work.`)
+          if (tracked) {
+            const view = await run(api, ['gh', 'pr', 'view', String(tracked.number), '--json', 'state', '--jq', '.state'], cwd, ctx)
+            const state = view.out.trim()
+            if (view.code !== 0) return fail(`gh pr view ${tracked.number} failed:\n${tail(view.out, 10)}`)
+            if (state !== 'OPEN')
+              return fail(`PR #${tracked.number} is ${state.toLowerCase()} on GitHub; nothing was pushed. Start a new branch for more work.`)
+          }
           if (!tracked) {
             if (!args.slug || !SLUG.test(args.slug))
               return fail('The first call needs slug in kebab-case, like word-collection.')
@@ -138,9 +143,9 @@ export default function pullRequests(host: Host) {
                 ),
               ctx,
             )
-            const remote = await run(api, ['git', 'ls-remote', '--exit-code', 'origin', `refs/heads/${branch}`], cwd, ctx)
-            if (taken || remote.code === 0) return fail(`${branch} already exists; choose another slug.`)
+            if (taken) return fail(`${branch} belongs to another conversation's PR; choose another slug.`)
           }
+          const sha = await git(api, cwd, ctx, 'rev-parse', 'HEAD')
           details.checks = CHECKS.map(({ command }) => ({ command: command.join(' ') }))
           await show()
           for (const [index, check] of CHECKS.entries()) {
@@ -156,10 +161,10 @@ export default function pullRequests(host: Host) {
             if (code !== 0)
               return fail(`${check.command.join(' ')} failed; nothing was pushed. Fix it, commit and call pull_request again.`)
           }
-          const pushed = await run(api, ['git', 'push', 'origin', `HEAD:refs/heads/${branch}`], cwd, ctx, 120)
+          const pushed = await run(api, ['git', 'push', 'origin', `${sha}:refs/heads/${branch}`], cwd, ctx, 120)
           if (pushed.code !== 0)
             return fail(`git push to ${branch} was refused (never forced):\n${tail(pushed.out, 10)}\nIf someone else pushed to it, merge origin/${branch} into your branch first.`)
-          details.pushed = (await git(api, cwd, ctx, 'rev-parse', '--short', 'HEAD'))
+          details.pushed = sha.slice(0, 7)
           let pr: Tracked
           if (tracked) {
             const body = `Updated to ${details.pushed}.\n\n${args.report}`
@@ -167,12 +172,15 @@ export default function pullRequests(host: Host) {
             if (comment.code !== 0) return fail(`Pushed, but gh pr comment failed:\n${tail(comment.out, 10)}`)
             pr = tracked
           } else {
-            const created = await run(
-              api,
-              ['gh', 'pr', 'create', '--base', 'main', '--head', branch, '--title', args.title!, '--body', args.report],
-              cwd,
-              ctx,
-            )
+            const existing = await run(api, ['gh', 'pr', 'list', '--head', branch, '--state', 'open', '--json', 'url', '--jq', '.[0].url'], cwd, ctx)
+            const created = existing.code === 0 && existing.out.trim()
+              ? existing
+              : await run(
+                  api,
+                  ['gh', 'pr', 'create', '--base', 'main', '--head', branch, '--title', args.title!, '--body', args.report],
+                  cwd,
+                  ctx,
+                )
             const url = created.out.match(/https:\/\/github\.com\/\S+\/pull\/(\d+)/)
             if (created.code !== 0 || !url)
               return fail(`Pushed ${branch}, but gh pr create failed:\n${tail(created.out, 10)}`)
@@ -193,9 +201,6 @@ export default function pullRequests(host: Host) {
 }
 
 type Summary = { number: number; conversation: number; url: string; title: string }
-const listed = (value: JsonValue) =>
-  JSON.parse(String(value)) as { number: number; state: Tracked['state']; title: string; url: string }[]
-
 export const actions = {
   /** `{ number }` → the PR's live `{ state, title, url }`, for the card. */
   async status(args: JsonValue, ctx: ActionContext) {
@@ -237,9 +242,6 @@ export const actions = {
       context,
     )
     const open = Object.entries(prs).filter(([, pr]) => pr.state === 'OPEN')
-    const live = open.length
-      ? listed((await ctx.exec('gh', ['pr', 'list', '--state', 'all', '--limit', '200', '--json', 'number,state,title,url'], { cwd })).stdout)
-      : []
     const result = {
       main,
       merged: [] as Summary[],
@@ -249,21 +251,26 @@ export const actions = {
     }
     for (const [key, pr] of open) {
       const id = Number(key) as ConversationId
-      const state = live.find((item) => item.number === pr.number)?.state ?? 'OPEN'
       const summary = { number: pr.number, conversation: id, url: pr.url, title: pr.title }
+      const { stdout } = await ctx.exec('gh', ['pr', 'view', String(pr.number), '--json', 'state', '--jq', '.state'], { cwd })
+      const state = stdout.trim() as Tracked['state']
+      if (!['OPEN', 'MERGED', 'CLOSED'].includes(state)) {
+        result.failed.push({ ...summary, error: `gh pr view ${pr.number} returned ${JSON.stringify(stdout.slice(0, 80))}` })
+        continue
+      }
       if (state === 'OPEN') {
         result.open.push(summary)
         continue
       }
       try {
         if (state === 'MERGED') {
-          await ctx.host
-            .need<Lineage>({ name: 'lineage' })
-            .leaveNote('root', `PR #${pr.number} merged on GitHub: ${pr.title} (#${id}).`, { from: id })
           await ctx.host.invoke('conversations', 'conclude', { ids: [id] }, ctx.signal, ctx.conversationId)
           const workspaces = ctx.host.need<Workspaces>({ name: 'workspaces' })
           const workspace = await workspaces.get(id, context)
           if (workspace && workspace.state !== 'removed') await workspaces.discard(id, context)
+          await ctx.host
+            .need<Lineage>({ name: 'lineage' })
+            .leaveNote('root', `PR #${pr.number} merged on GitHub: ${pr.title} (#${id}).`, { from: id })
           result.merged.push(summary)
         } else result.closed.push(summary)
         await harness.commit(async (tx) => {
