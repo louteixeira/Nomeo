@@ -184,7 +184,12 @@ class _WordScreenState extends State<WordScreen> {
       ),
     );
     if (sure != true) return;
-    await widget.store.delete(widget.card);
+    try {
+      await widget.store.delete(widget.card);
+    } catch (e) {
+      debugPrint('NOMEO could not delete word: $e');
+      return;
+    }
     if (mounted) Navigator.pop(context, true);
   }
 

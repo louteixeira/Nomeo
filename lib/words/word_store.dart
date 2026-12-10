@@ -259,7 +259,12 @@ class WordStore {
   /// Removes a word and its cut-outs. Scenes stay for quizzes.
   Future<void> delete(WordCard card) => _serial(() async {
         if (_cards.remove(card.key) == null) return;
-        await _write();
+        try {
+          await _write();
+        } catch (_) {
+          _cards[card.key] = card;
+          rethrow;
+        }
         for (final p in card.pictures) {
           try {
             await file(p.file).delete();
