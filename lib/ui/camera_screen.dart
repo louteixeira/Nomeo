@@ -231,12 +231,13 @@ class _CameraScreenState extends State<CameraScreen>
       _selected = _selected == i ? null : i;
     });
     if (_selected == null) return;
-    final language = _labelsLanguage ?? _language;
-    _speech.say(_labels[i].name, language);
-    _saveWord(_labels[i], language);
+    _speech.say(_labels[i].name, _labelsLanguage ?? _language);
   }
 
-  /// Saves a tapped word in the background; its tick shows once stored.
+  /// The selected sticker's bookmark: saves its word.
+  void _onSaveTap(int i) => _saveWord(_labels[i], _labelsLanguage ?? _language);
+
+  /// Saves a word in the background; its tick and bookmark fill once stored.
   Future<void> _saveWord(MirageObject object, Language language) async {
     final store = _store, photo = _photo, photoId = _photoId;
     if (store == null || photo == null || photoId == null) return;
@@ -291,6 +292,7 @@ class _CameraScreenState extends State<CameraScreen>
               selected: _selected,
               saved: _savedLabels,
               onTap: _onStickerTap,
+              onSave: _store == null ? null : _onSaveTap,
               showAllAreas: _flashAreas,
             ),
           SafeArea(child: _topBar()),
@@ -339,17 +341,8 @@ class _CameraScreenState extends State<CameraScreen>
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          ActionChip(
-            avatar: Text(_language.code.toUpperCase(),
-                style: const TextStyle(fontWeight: FontWeight.w800)),
-            label: Text(_language.name),
-            onPressed: () async {
-              final picked = await showLanguagePicker(context, _language);
-              if (picked != null && picked != _language) _setLanguage(picked);
-            },
-          ),
-          const Spacer(),
           IconButton.filledTonal(
             tooltip: 'My words',
             icon: const Icon(Icons.collections_bookmark_outlined),
@@ -384,10 +377,53 @@ class _CameraScreenState extends State<CameraScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _shutter(),
+              // The language sits beside the shutter, an equal gap on the
+              // other side keeps the shutter centred.
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _languageButton(),
+                  const SizedBox(width: 32),
+                  _shutter(),
+                  const SizedBox(width: 32 + _languageButtonSize),
+                ],
+              ),
               const SizedBox(height: 12),
               _debugLine(),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const _languageButtonSize = 48.0;
+
+  /// The language code ("DE"); opens the picker.
+  Widget _languageButton() {
+    return Tooltip(
+      message: 'Language: ${_language.name}',
+      child: Material(
+        color: Colors.white24,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () async {
+            final picked = await showLanguagePicker(context, _language);
+            if (picked != null && picked != _language) _setLanguage(picked);
+          },
+          child: SizedBox.square(
+            dimension: _languageButtonSize,
+            child: Center(
+              child: Text(
+                _language.code.toUpperCase(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           ),
         ),
       ),
