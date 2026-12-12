@@ -63,3 +63,6 @@ scans/
 /native/
 /assets/mirage.cact
 *.part
+
+# Ultimate project setup: kept local, not in git (for now)
+/.ultimate/
