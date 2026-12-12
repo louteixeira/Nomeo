@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
@@ -257,6 +258,30 @@ class _CameraScreenState extends State<CameraScreen>
     }
   }
 
+  /// Roughly the word card's height above the bottom inset.
+  static const _cardHeight = 230.0;
+
+  /// Pans and zooms (up to 1.6×) the frozen photo so the selected object
+  /// sits centred between the top bar and the word card, never pulling the
+  /// photo's edge inside the screen.
+  Matrix4 _zoom(Rect view) {
+    final sel = _selected, frame = _frameSize;
+    if (sel == null || frame == null) return Matrix4.identity();
+    final screen = MediaQuery.sizeOf(context);
+    final r = CoverMapping(frame, screen).rect(_labels[sel].box);
+    final s = math.min(
+        1.6,
+        math.max(1.0,
+            math.min(view.width * 0.85 / r.width, view.height * 0.8 / r.height)));
+    final double tx = (view.center.dx - r.center.dx * s)
+        .clamp(screen.width - screen.width * s, 0.0);
+    final double ty = (view.center.dy - r.center.dy * s)
+        .clamp(math.min(0.0, view.bottom + 28 - screen.height * s), 0.0);
+    return Matrix4.identity()
+      ..translateByDouble(tx, ty, 0, 1)
+      ..scaleByDouble(s, s, 1, 1);
+  }
+
   /// Indexes of stickers whose word is in the deck.
   Set<int> get _savedLabels {
     final store = _store, language = _labelsLanguage;
@@ -283,21 +308,41 @@ class _CameraScreenState extends State<CameraScreen>
   Widget build(BuildContext context) {
     final sel = _selected;
     final saved = _savedLabels;
+    final screen = MediaQuery.sizeOf(context);
+    final inset = MediaQuery.paddingOf(context);
+    // The space between the top bar and the word card.
+    final view = Rect.fromLTRB(0, inset.top + 56, screen.width,
+        screen.height - inset.bottom - _cardHeight);
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          _imageLayer(),
-          if (_frameSize != null && _labels.isNotEmpty)
-            LabelOverlay(
-              labels: _labels,
-              frameSize: _frameSize!,
-              selected: sel,
-              saved: saved,
-              onTap: _onStickerTap,
-              showAllAreas: _flashAreas,
+          // The photo and the stickers move together onto the selected object.
+          TweenAnimationBuilder<Matrix4>(
+            tween: Matrix4Tween(end: _zoom(view)),
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            builder: (context, zoom, _) => Stack(
+              fit: StackFit.expand,
+              children: [
+                _frozen
+                    ? Transform(transform: zoom, child: _imageLayer())
+                    : _imageLayer(),
+                if (_frameSize != null && _labels.isNotEmpty)
+                  LabelOverlay(
+                    labels: _labels,
+                    frameSize: _frameSize!,
+                    selected: sel,
+                    saved: saved,
+                    onTap: _onStickerTap,
+                    showAllAreas: _flashAreas,
+                    zoom: zoom.isIdentity() ? null : zoom,
+                    stickerArea: sel == null ? null : view.deflate(10),
+                  ),
+              ],
             ),
+          ),
           SafeArea(
             child: Align(alignment: Alignment.topCenter, child: _topBar()),
           ),

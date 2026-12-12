@@ -4,9 +4,10 @@ import '../engine/anchor.dart';
 import '../engine/mirage_result.dart';
 
 /// Maps normalised image coordinates onto a widget showing that image with
-/// BoxFit.cover (centred, cropped on the long side).
+/// BoxFit.cover (centred, cropped on the long side), then through [zoom]
+/// (the photo panned and zoomed onto the selected object).
 class CoverMapping {
-  CoverMapping(Size image, this.view) {
+  CoverMapping(Size image, this.view, {this.zoom}) {
     final scale = (view.width / image.width) > (view.height / image.height)
         ? view.width / image.width
         : view.height / image.height;
@@ -15,11 +16,15 @@ class CoverMapping {
   }
 
   final Size view;
+  final Matrix4? zoom;
   late final Size shown;
   late final Offset offset;
 
-  Offset point(Offset n) =>
-      offset + Offset(n.dx * shown.width, n.dy * shown.height);
+  Offset point(Offset n) {
+    final p = offset + Offset(n.dx * shown.width, n.dy * shown.height);
+    final z = zoom;
+    return z == null ? p : MatrixUtils.transformPoint(z, p);
+  }
 
   Rect rect(Rect n) => Rect.fromPoints(point(n.topLeft), point(n.bottomRight));
 }
@@ -35,7 +40,17 @@ class LabelOverlay extends StatelessWidget {
     required this.onTap,
     this.saved = const {},
     this.showAllAreas = false,
+    this.zoom,
+    this.stickerArea,
   });
+
+  /// How the photo under the stickers is panned and zoomed, if at all.
+  /// Stickers follow it but keep their size.
+  final Matrix4? zoom;
+
+  /// Where stickers may show while zoomed (between the top bar and the word
+  /// card); ones the zoom pushes outside it hide.
+  final Rect? stickerArea;
 
   /// Indexes into [labels] of words already in the deck; they get a tick.
   final Set<int> saved;
@@ -52,7 +67,7 @@ class LabelOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      final map = CoverMapping(frameSize, constraints.biggest);
+      final map = CoverMapping(frameSize, constraints.biggest, zoom: zoom);
       final anchors = stickerAnchors(labels, frameSize);
       double area(int i) => labels[i].box.width * labels[i].box.height;
       // Draw small objects last so their stickers sit on top.
@@ -80,7 +95,10 @@ class LabelOverlay extends StatelessWidget {
               ),
             ),
           for (final i in ordered)
-            _positioned(map, i, anchors[i], constraints.biggest),
+            if (zoom == null ||
+                (stickerArea ?? Offset.zero & constraints.biggest)
+                    .contains(map.point(anchors[i])))
+              _positioned(map, i, anchors[i], constraints.biggest),
         ],
       );
     });
@@ -242,7 +260,9 @@ class _AllAreasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AllAreasPainter old) =>
-      old.labels != labels || old.map.view != map.view;
+      old.labels != labels ||
+      old.map.view != map.view ||
+      old.map.zoom != map.zoom;
 }
 
 /// The tapped object: everything else is dimmed, so the area shows on any
@@ -279,5 +299,7 @@ class _SpotlightPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SpotlightPainter old) =>
-      old.label != label || old.map.view != map.view;
+      old.label != label ||
+      old.map.view != map.view ||
+      old.map.zoom != map.zoom;
 }
