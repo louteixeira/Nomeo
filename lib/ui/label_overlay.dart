@@ -33,13 +33,9 @@ class LabelOverlay extends StatelessWidget {
     required this.frameSize,
     required this.selected,
     required this.onTap,
-    this.onSave,
     this.saved = const {},
     this.showAllAreas = false,
   });
-
-  /// Saves the word at this index (the bookmark under the selected sticker).
-  final ValueChanged<int>? onSave;
 
   /// Indexes into [labels] of words already in the deck; they get a tick.
   final Set<int> saved;
@@ -63,7 +59,7 @@ class LabelOverlay extends StatelessWidget {
       final ordered = [for (var i = 0; i < labels.length; i++) i]
         ..sort((a, b) => area(b).compareTo(area(a)));
       final sel = selected;
-      // The selected sticker goes last, so its detail words sit on top.
+      // The selected sticker goes last, so it sits on top.
       if (sel != null && ordered.remove(sel)) ordered.add(sel);
       return Stack(
         fit: StackFit.expand,
@@ -101,11 +97,9 @@ class LabelOverlay extends StatelessWidget {
         translation: const Offset(-0.5, -0.5),
         child: WordSticker(
           name: labels[i].name,
-          details: labels[i].details,
           selected: i == selected,
           saved: saved.contains(i),
           onTap: () => onTap(i),
-          onSave: onSave == null ? null : () => onSave!(i),
         ),
       ),
     );
@@ -118,21 +112,14 @@ class WordSticker extends StatelessWidget {
     required this.name,
     required this.selected,
     required this.onTap,
-    this.onSave,
     this.saved = false,
-    this.details = const [],
   });
-
-  /// Shown as a bookmark beside the details while selected; filled once saved.
-  final VoidCallback? onSave;
 
   final String name;
 
   /// Shows a small tick: the word is in the deck.
   final bool saved;
 
-  /// Shown under the sticker while it is selected.
-  final List<String> details;
   final bool selected;
   final VoidCallback onTap;
 
@@ -172,7 +159,7 @@ class WordSticker extends StatelessWidget {
       ),
     );
     // The tick sits on the corner, outside the pill's layout.
-    final sticker = Stack(
+    return Stack(
       clipBehavior: Clip.none,
       children: [
         pill,
@@ -188,40 +175,6 @@ class WordSticker extends StatelessWidget {
             ),
           ),
         ),
-      ],
-    );
-    final onSave = this.onSave;
-    if (!selected || (details.isEmpty && onSave == null)) return sticker;
-    final row = ConstrainedBox(
-      key: const ValueKey('details'),
-      constraints: const BoxConstraints(maxWidth: 280),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 6,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final d in details) _DetailChip(d),
-            if (onSave != null)
-              _SaveButton(saved: saved, color: accent, onPressed: onSave),
-          ],
-        ),
-      ),
-    );
-    // The row hangs below the sticker, inside the layout so the bookmark
-    // gets taps; an invisible copy above keeps the sticker on its anchor.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IgnorePointer(
-          child: ExcludeSemantics(
-            child: Opacity(opacity: 0, child: KeyedSubtree(child: row)),
-          ),
-        ),
-        sticker,
-        row,
       ],
     );
   }
@@ -245,72 +198,6 @@ class _Tick extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 3)],
       ),
       child: const Icon(Icons.check, size: 12, color: Colors.white),
-    );
-  }
-}
-
-/// The bookmark in a selected sticker's detail row: saves the word.
-class _SaveButton extends StatelessWidget {
-  const _SaveButton({
-    required this.saved,
-    required this.color,
-    required this.onPressed,
-  });
-
-  final bool saved;
-  final Color color;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: saved ? 'Saved to My words' : 'Save to My words',
-      child: Material(
-        color: const Color(0xE6FFFFFF),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          // Saving again only adds this photo's picture (up to the limit).
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.all(5),
-            child: Icon(
-              saved ? Icons.bookmark : Icons.bookmark_border,
-              size: 20,
-              color: saved ? color : const Color(0xFF374151),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One quiet detail word under a selected sticker (`gefleckt`, `links`).
-class _DetailChip extends StatelessWidget {
-  const _DetailChip(this.word);
-
-  final String word;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const ShapeDecoration(
-        color: Color(0xE6FFFFFF),
-        shape: StadiumBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Text(
-          word,
-          style: const TextStyle(
-            color: Color(0xFF374151),
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            height: 1.1,
-          ),
-        ),
-      ),
     );
   }
 }

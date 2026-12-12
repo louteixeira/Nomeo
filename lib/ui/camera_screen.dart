@@ -14,6 +14,7 @@ import '../speech.dart';
 import '../words/word_store.dart';
 import 'label_overlay.dart';
 import 'sheets.dart';
+import 'word_sheet.dart';
 import 'words_screen.dart';
 
 class CameraScreen extends StatefulWidget {
@@ -224,20 +225,21 @@ class _CameraScreenState extends State<CameraScreen>
     });
   }
 
+  /// Opens the word's card and says it; only the card's button saves.
   void _onStickerTap(int i) {
     _flashTimer?.cancel();
     setState(() {
       _flashAreas = false;
-      _selected = _selected == i ? null : i;
+      _selected = i;
     });
-    if (_selected == null) return;
-    _speech.say(_labels[i].name, _labelsLanguage ?? _language);
+    _speak(i);
   }
 
-  /// The selected sticker's bookmark: saves its word.
-  void _onSaveTap(int i) => _saveWord(_labels[i], _labelsLanguage ?? _language);
+  void _speak(int i) => _speech.say(_labels[i].name, _labelsLanguage ?? _language);
 
-  /// Saves a word in the background; its tick and bookmark fill once stored.
+  void _closeCard() => setState(() => _selected = null);
+
+  /// Saves a word in the background; the tick and the card update once stored.
   Future<void> _saveWord(MirageObject object, Language language) async {
     final store = _store, photo = _photo, photoId = _photoId;
     if (store == null || photo == null || photoId == null) return;
@@ -279,6 +281,8 @@ class _CameraScreenState extends State<CameraScreen>
 
   @override
   Widget build(BuildContext context) {
+    final sel = _selected;
+    final saved = _savedLabels;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
@@ -289,14 +293,32 @@ class _CameraScreenState extends State<CameraScreen>
             LabelOverlay(
               labels: _labels,
               frameSize: _frameSize!,
-              selected: _selected,
-              saved: _savedLabels,
+              selected: sel,
+              saved: saved,
               onTap: _onStickerTap,
-              onSave: _store == null ? null : _onSaveTap,
               showAllAreas: _flashAreas,
             ),
-          SafeArea(child: _topBar()),
-          Align(alignment: Alignment.bottomCenter, child: _bottomBar()),
+          SafeArea(
+            child: Align(alignment: Alignment.topCenter, child: _topBar()),
+          ),
+          // The word's card replaces the shutter row while it is open.
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: sel == null
+                ? _bottomBar()
+                : WordSheet(
+                    key: ValueKey(sel),
+                    name: _labels[sel].name,
+                    details: _labels[sel].details,
+                    saved: saved.contains(sel),
+                    onSpeak: () => _speak(sel),
+                    onSave: _store == null
+                        ? null
+                        : () => _saveWord(
+                            _labels[sel], _labelsLanguage ?? _language),
+                    onClose: _closeCard,
+                  ),
+          ),
         ],
       ),
     );
@@ -306,7 +328,7 @@ class _CameraScreenState extends State<CameraScreen>
     final photo = _photo;
     if (photo != null) {
       return GestureDetector(
-        onTap: () => setState(() => _selected = null),
+        onTap: _closeCard,
         child: Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true),
       );
     }
