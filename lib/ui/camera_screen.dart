@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../engine/frame.dart';
 import '../engine/mirage_engine.dart';
 import '../engine/mirage_result.dart';
 import '../languages.dart';
@@ -159,6 +162,42 @@ class _CameraScreenState extends State<CameraScreen>
       setState(() {
         _photo = bytes;
         _photoId = '${DateTime.now().microsecondsSinceEpoch}';
+      });
+      await _scanPhoto(bytes);
+    } catch (e) {
+      if (mounted) setState(() => _scanError = '$e');
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  /// Freezes a photo picked from the gallery and scans it like a taken one.
+  /// Cancelling the picker changes nothing.
+  Future<void> _pickPhoto() async {
+    if (_scanning) return;
+    final XFile? file;
+    try {
+      // Ask the picker for a moderate size; HEIC comes back as JPEG.
+      file = await ImagePicker().pickImage(
+          source: ImageSource.gallery, maxWidth: 2560, maxHeight: 2560);
+    } catch (e) {
+      if (mounted) setState(() => _scanError = 'Gallery: $e');
+      return;
+    }
+    if (file == null || !mounted || _scanning) return;
+    setState(() {
+      _scanning = true;
+      _scanError = null;
+    });
+    try {
+      final picked = await file.readAsBytes();
+      final bytes = await Isolate.run(() => uprightJpeg(picked));
+      if (!mounted) return;
+      setState(() {
+        _photo = bytes;
+        _photoId = '${DateTime.now().microsecondsSinceEpoch}';
+        _labels = const [];
+        _selected = null;
       });
       await _scanPhoto(bytes);
     } catch (e) {
@@ -444,15 +483,15 @@ class _CameraScreenState extends State<CameraScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // The language sits beside the shutter, an equal gap on the
-              // other side keeps the shutter centred.
+              // The language and the gallery sit either side of the shutter.
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _languageButton(),
                   const SizedBox(width: 32),
                   _shutter(),
-                  const SizedBox(width: 32 + _languageButtonSize),
+                  const SizedBox(width: 32),
+                  _galleryButton(),
                 ],
               ),
               const SizedBox(height: 12),
@@ -491,6 +530,25 @@ class _CameraScreenState extends State<CameraScreen>
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Picks a photo from the gallery instead of taking one.
+  Widget _galleryButton() {
+    return Tooltip(
+      message: 'Pick from gallery',
+      child: Material(
+        color: Colors.white24,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: _scanning ? null : _pickPhoto,
+          child: const SizedBox.square(
+            dimension: _languageButtonSize,
+            child: Icon(Icons.photo_library_outlined, color: Colors.white),
           ),
         ),
       ),

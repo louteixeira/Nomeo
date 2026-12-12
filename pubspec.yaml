@@ -13,6 +13,9 @@ dependencies:
     sdk: flutter
   flutter_tts: ^4.2.5
   image: ^4.13.1
+  image_picker: ^1.2.4
+  image_picker_android: ^0.8.13+25
+  image_picker_platform_interface: ^2.11.2
   material_ui: ^1.1.0
   path_provider: ^2.1.6
 
