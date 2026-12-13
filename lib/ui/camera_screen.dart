@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
@@ -191,7 +190,9 @@ class _CameraScreenState extends State<CameraScreen>
     });
     try {
       final picked = await file.readAsBytes();
-      final bytes = await Isolate.run(() => uprightJpeg(picked));
+      // A tear-off, not a closure: a closure here would capture this async
+      // method's context (its Future), which can't be sent to an isolate.
+      final bytes = await compute(uprightJpeg, picked);
       if (!mounted) return;
       setState(() {
         _photo = bytes;
