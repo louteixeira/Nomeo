@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -13,7 +14,12 @@ import '../engine/frame.dart';
 import '../engine/mirage_engine.dart';
 import '../engine/mirage_result.dart';
 import '../languages.dart';
+import '../onboarding/guide.dart';
+import '../onboarding/onboarding.dart';
+import '../onboarding/sample_scene.dart';
+import '../settings.dart';
 import '../speech.dart';
+import '../system.dart';
 import '../words/word_store.dart';
 import 'label_overlay.dart';
 import 'sheets.dart';
@@ -23,12 +29,21 @@ import 'words_screen.dart';
 class CameraScreen extends StatefulWidget {
   const CameraScreen({
     super.key,
+    required this.settings,
     required this.engine,
-    this.engineError,
+    required this.onReplayOnboarding,
+    this.startCamera = true,
   });
 
-  final MirageEngine? engine;
-  final String? engineError;
+  final Settings settings;
+
+  /// Mirage, still loading at first; a photo taken before it is ready is
+  /// kept and labelled once it is.
+  final Future<MirageEngine> engine;
+
+  /// False after "Not now": the camera stays off until the shutter is tapped.
+  final bool startCamera;
+  final VoidCallback onReplayOnboarding;
 
   @override
   State<CameraScreen> createState() => _CameraScreenState();
@@ -42,7 +57,18 @@ class _CameraScreenState extends State<CameraScreen>
   CameraController? _camera;
   String? _cameraError;
 
-  Language _language = languages.first;
+  /// The camera is off: not started yet ("Not now") or refused.
+  late bool _cameraOff = !widget.startCamera;
+  bool _cameraDenied = false;
+  bool _cameraStarting = false;
+
+  MirageEngine? _engine;
+  String? _engineError;
+
+  /// A photo is waiting for Mirage to finish loading.
+  bool _waitingForMirage = false;
+
+  late Language _language = widget.settings.learning;
   Map<String, Object?> _options = Map.of(kDefaultDescribeOptions);
 
   bool _scanning = false;
@@ -62,6 +88,21 @@ class _CameraScreenState extends State<CameraScreen>
   ScanResult? _last;
   String? _scanError;
 
+  /// The frozen photo has been through Mirage (its stickers may be none).
+  bool _scanned = false;
+
+  /// The word just saved as the first one, for the "Your first word!" card.
+  String? _firstWord;
+  File? _firstPicture;
+
+  /// My words has something new since it was last opened.
+  bool _wordsBadge = false;
+
+  final _shutterKey = GlobalKey();
+  final _stickerKey = GlobalKey();
+  final _sheetKey = GlobalKey();
+  final _saveKey = GlobalKey();
+
   bool get _frozen => _photo != null;
 
   /// Mirage names objects in English by default, so English sends nothing.
@@ -71,12 +112,23 @@ class _CameraScreenState extends State<CameraScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _initCamera();
-    WordStore.open().then((s) {
-      if (mounted) setState(() => _store = s);
-    }, onError: (Object e) {
-      debugPrint('NOMEO could not open saved words: $e');
-    });
+    if (!_cameraOff) _initCamera();
+    widget.engine.then(
+      (e) {
+        if (mounted) setState(() => _engine = e);
+      },
+      onError: (Object e) {
+        if (mounted) setState(() => _engineError = '$e');
+      },
+    );
+    WordStore.open().then(
+      (s) {
+        if (mounted) setState(() => _store = s);
+      },
+      onError: (Object e) {
+        debugPrint('NOMEO could not open saved words: $e');
+      },
+    );
   }
 
   @override
@@ -85,7 +137,6 @@ class _CameraScreenState extends State<CameraScreen>
     _camera?.dispose();
     _flashTimer?.cancel();
     _speech.stop();
-    widget.engine?.dispose();
     super.dispose();
   }
 
@@ -97,11 +148,22 @@ class _CameraScreenState extends State<CameraScreen>
       camera?.dispose();
       if (mounted) setState(() {});
     } else if (state == AppLifecycleState.resumed && camera == null) {
-      _initCamera();
+      _resumeCamera();
     }
   }
 
+  /// Restarts the camera after the app was in the background. While it is
+  /// off, only once it was allowed in Settings, so Android's prompt doesn't
+  /// come back by itself.
+  Future<void> _resumeCamera() async {
+    if (_cameraOff && !await System.cameraAllowed()) return;
+    _initCamera();
+  }
+
+  /// Starts the camera, which shows Android's prompt the first time.
   Future<void> _initCamera() async {
+    if (_cameraStarting) return;
+    _cameraStarting = true;
     try {
       final cameras = await availableCameras();
       final back = cameras.firstWhere(
@@ -121,11 +183,23 @@ class _CameraScreenState extends State<CameraScreen>
       setState(() {
         _camera = controller;
         _cameraError = null;
+        _cameraOff = false;
+        _cameraDenied = false;
       });
     } on CameraException catch (e) {
-      setState(() => _cameraError = 'Camera: ${e.description ?? e.code}');
+      if (!mounted) return;
+      setState(() {
+        if (e.code == 'CameraAccessDenied') {
+          _cameraOff = true;
+          _cameraDenied = true;
+        } else {
+          _cameraError = 'Camera: ${e.description ?? e.code}';
+        }
+      });
     } catch (e) {
-      setState(() => _cameraError = 'Camera: $e');
+      if (mounted) setState(() => _cameraError = 'Camera: $e');
+    } finally {
+      _cameraStarting = false;
     }
   }
 
@@ -161,7 +235,32 @@ class _CameraScreenState extends State<CameraScreen>
       setState(() {
         _photo = bytes;
         _photoId = '${DateTime.now().microsecondsSinceEpoch}';
+        _scanned = false;
       });
+      await _scanPhoto(bytes);
+    } catch (e) {
+      if (mounted) setState(() => _scanError = '$e');
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  /// Freezes and scans the photo that ships with the app, for when the
+  /// first scans find nothing.
+  Future<void> _trySample() async {
+    if (_scanning) return;
+    final bytes = (await rootBundle.load(sampleAsset)).buffer.asUint8List();
+    if (!mounted) return;
+    setState(() {
+      _scanning = true;
+      _scanError = null;
+      _photo = bytes;
+      _photoId = 'sample';
+      _labels = const [];
+      _selected = null;
+      _scanned = false;
+    });
+    try {
       await _scanPhoto(bytes);
     } catch (e) {
       if (mounted) setState(() => _scanError = '$e');
@@ -199,6 +298,7 @@ class _CameraScreenState extends State<CameraScreen>
         _photoId = '${DateTime.now().microsecondsSinceEpoch}';
         _labels = const [];
         _selected = null;
+        _scanned = false;
       });
       await _scanPhoto(bytes);
     } catch (e) {
@@ -208,12 +308,19 @@ class _CameraScreenState extends State<CameraScreen>
     }
   }
 
-  /// Runs Mirage on the frozen photo (again after a language change).
+  /// Runs Mirage on the frozen photo (again after a language change),
+  /// waiting for it to finish loading first if need be.
   Future<void> _scanPhoto(Uint8List bytes) async {
     final language = _language;
-    final engine = widget.engine;
+    var engine = _engine;
     if (engine == null) {
-      throw MirageException(widget.engineError ?? 'Mirage is not loaded');
+      setState(() => _waitingForMirage = true);
+      try {
+        engine = await widget.engine;
+      } finally {
+        if (mounted) setState(() => _waitingForMirage = false);
+      }
+      if (!mounted || _photo != bytes) return;
     }
     final result = await engine.describeJpeg(bytes,
         options: _options, language: _mirageLanguage);
@@ -227,6 +334,7 @@ class _CameraScreenState extends State<CameraScreen>
       _labels = pickStickers(result.scan.objects);
       _labelsLanguage = language;
       _selected = null;
+      _scanned = true;
     });
     _flashAllAreas();
   }
@@ -242,6 +350,8 @@ class _CameraScreenState extends State<CameraScreen>
 
   Future<void> _setLanguage(Language language) async {
     setState(() => _language = language);
+    widget.settings.language = language.code;
+    _saveSettings();
     final photo = _photo;
     if (photo == null || _scanning) return;
     setState(() {
@@ -263,7 +373,18 @@ class _CameraScreenState extends State<CameraScreen>
       _photoId = null;
       _labels = const [];
       _selected = null;
+      _scanned = false;
+      _firstWord = null;
     });
+  }
+
+  void _saveSettings() => widget.settings.save().catchError(
+    (Object e) => debugPrint('NOMEO could not save settings: $e'),
+  );
+
+  void _skipTips() {
+    setState(() => widget.settings.tipsDone = true);
+    _saveSettings();
   }
 
   /// Opens the word's card and says it; only the card's button saves.
@@ -278,21 +399,38 @@ class _CameraScreenState extends State<CameraScreen>
 
   void _speak(int i) => _speech.say(_labels[i].name, _labelsLanguage ?? _language);
 
-  void _closeCard() => setState(() => _selected = null);
+  void _closeCard() => setState(() {
+    _selected = null;
+    _firstWord = null;
+  });
 
   /// Saves a word in the background; the tick and the card update once stored.
   Future<void> _saveWord(MirageObject object, Language language) async {
     final store = _store, photo = _photo, photoId = _photoId;
     if (store == null || photo == null || photoId == null) return;
+    // The word that ends the tips counts as the first one too, so a replay
+    // shows the card again.
+    final first = store.length == 0 || !widget.settings.tipsDone;
     try {
-      await store.save(
+      final card = await store.save(
         language: language.code,
         photo: photoId,
         jpeg: photo,
         object: object,
         sceneObjects: _labels,
       );
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {
+        if (first) {
+          _firstWord = card.name;
+          _firstPicture = card.pictures.isEmpty
+              ? null
+              : store.file(card.pictures.first.file);
+          _wordsBadge = true;
+        }
+      });
+      // Saving a word is the last tip's step.
+      if (!widget.settings.tipsDone) _skipTips();
     } catch (e) {
       debugPrint('NOMEO could not save word: $e');
     }
@@ -335,10 +473,13 @@ class _CameraScreenState extends State<CameraScreen>
   Future<void> _openWords() async {
     final store = _store;
     if (store == null) return;
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) =>
-          WordsScreen(store: store, language: _language, speech: _speech),
-    ));
+    setState(() => _wordsBadge = false);
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            WordsScreen(store: store, language: _language, speech: _speech),
+      ),
+    );
     if (mounted) setState(() {});
   }
 
@@ -351,8 +492,14 @@ class _CameraScreenState extends State<CameraScreen>
     final screen = MediaQuery.sizeOf(context);
     final inset = MediaQuery.paddingOf(context);
     // The space between the top bar and the word card.
-    final view = Rect.fromLTRB(0, inset.top + 56, screen.width,
-        screen.height - inset.bottom - _cardHeight);
+    final view = Rect.fromLTRB(
+      0,
+      inset.top + 56,
+      screen.width,
+      screen.height - inset.bottom - _cardHeight,
+    );
+    final tip = _tip;
+    final firstWord = _firstWord;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
@@ -379,6 +526,8 @@ class _CameraScreenState extends State<CameraScreen>
                     showAllAreas: _flashAreas,
                     zoom: zoom.isIdentity() ? null : zoom,
                     stickerArea: sel == null ? null : view.deflate(10),
+                    target: _tipSticker,
+                    targetKey: _stickerKey,
                   ),
               ],
             ),
@@ -393,6 +542,8 @@ class _CameraScreenState extends State<CameraScreen>
                 ? _bottomBar()
                 : WordSheet(
                     key: ValueKey(sel),
+                    measureKey: _sheetKey,
+                    saveKey: _saveKey,
                     name: _labels[sel].name,
                     details: _labels[sel].details,
                     saved: saved.contains(sel),
@@ -404,10 +555,104 @@ class _CameraScreenState extends State<CameraScreen>
                     onClose: _closeCard,
                   ),
           ),
+          if (sel != null && firstWord != null)
+            _aboveCard(
+              FirstWordCard(
+                word: firstWord,
+                picture: _firstPicture,
+                onClose: () => setState(() => _firstWord = null),
+              ),
+            ),
+          if (sel == null && _nothingFound)
+            _aboveShutter(NothingFoundCard(onSample: _trySample)),
+          if (sel == null && _waitingForMirage)
+            CoachMark(
+              key: const ValueKey('loading'),
+              target: _shutterKey,
+              haloed: false,
+              text: 'Getting ready… a few seconds',
+              sub: 'Your photo is kept. Its words appear by themselves.',
+            ),
+          if (tip != null) _tipMark(tip),
         ],
       ),
     );
   }
+
+  /// The tip that shows now, if any.
+  Tip? get _tip => tipFor(
+    tipsDone: widget.settings.tipsDone,
+    cameraOn: _camera != null,
+    frozen: _frozen,
+    busy: _scanning || _waitingForMirage,
+    stickers: _labels.length,
+    cardOpen: _selected != null,
+  );
+
+  bool get _nothingFound => nothingFound(
+    frozen: _frozen,
+    busy: _scanning || _waitingForMirage,
+    scanned: _scanned,
+    stickers: _labels.length,
+  );
+
+  /// The sticker tip 2 points at: the biggest object's, so it's easy to hit.
+  int? get _tipSticker {
+    if (_labels.isEmpty) return null;
+    var best = 0;
+    double area(int i) => _labels[i].box.width * _labels[i].box.height;
+    for (var i = 1; i < _labels.length; i++) {
+      if (area(i) > area(best)) best = i;
+    }
+    // Background things (a wall, a floor) make a poor first word; the
+    // biggest object under half the photo is better when there is one.
+    for (final i in [
+      for (var i = 0; i < _labels.length; i++) i,
+    ]..sort((a, b) => area(b).compareTo(area(a)))) {
+      if (area(i) < 0.5) return i;
+    }
+    return best;
+  }
+
+  Widget _tipMark(Tip tip) {
+    final (target, text, sub, n) = switch (tip) {
+      Tip.shutter => (
+        _shutterKey,
+        'Point at something and tap the shutter',
+        'Nomeo names what it sees in ${_language.english}.',
+        1,
+      ),
+      Tip.sticker => (_stickerKey, 'Tap a word to hear it', null, 2),
+      Tip.save => (_saveKey, 'Save it to keep it', null, 3),
+    };
+    return CoachMark(
+      key: ValueKey(tip),
+      target: tip == Tip.save ? _sheetKey : target,
+      halo: target,
+      circle: tip == Tip.shutter,
+      text: text,
+      sub: sub,
+      step: 'Tip $n of 3',
+      onSkip: _skipTips,
+      width: tip == Tip.sticker ? 240 : 290,
+    );
+  }
+
+  /// [child] just above the shutter row.
+  Widget _aboveShutter(Widget child) => Positioned(
+    left: 16,
+    right: 16,
+    bottom: MediaQuery.paddingOf(context).bottom + 120,
+    child: child,
+  );
+
+  /// [child] just above the word card.
+  Widget _aboveCard(Widget child) => Positioned(
+    left: 16,
+    right: 16,
+    bottom: MediaQuery.paddingOf(context).bottom + _cardHeight + 12,
+    child: child,
+  );
 
   Widget _imageLayer() {
     final photo = _photo;
@@ -416,6 +661,9 @@ class _CameraScreenState extends State<CameraScreen>
         onTap: _closeCard,
         child: Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true),
       );
+    }
+    if (_cameraOff) {
+      return CameraOffPanel(onPickPhoto: _pickPhoto);
     }
     final camera = _camera;
     if (camera == null || !camera.value.isInitialized) {
@@ -450,10 +698,15 @@ class _CameraScreenState extends State<CameraScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          IconButton.filledTonal(
-            tooltip: 'My words',
-            icon: const Icon(Icons.collections_bookmark_outlined),
-            onPressed: _store == null ? null : _openWords,
+          Badge(
+            isLabelVisible: _wordsBadge,
+            label: Text('${_store?.length ?? 0}'),
+            offset: const Offset(-2, 2),
+            child: IconButton.filledTonal(
+              tooltip: 'My words',
+              icon: const Icon(Icons.collections_bookmark_outlined),
+              onPressed: _store == null ? null : _openWords,
+            ),
           ),
           if (_frozen) const SizedBox(width: 8),
           if (_frozen)
@@ -495,8 +748,12 @@ class _CameraScreenState extends State<CameraScreen>
                   _galleryButton(),
                 ],
               ),
-              const SizedBox(height: 12),
-              _debugLine(),
+              // The scan timings would distract from the tips.
+              if (_tip == null) ...[
+                const SizedBox(height: 12),
+                _debugLine(),
+              ] else
+                const SizedBox(height: 12),
             ],
           ),
         ),
@@ -556,48 +813,98 @@ class _CameraScreenState extends State<CameraScreen>
     );
   }
 
+  /// Takes a photo, or goes back to the live camera from a frozen one.
+  /// With the camera off it starts it (Android asks first).
+  void _onShutter() {
+    if (_frozen) return _unfreeze();
+    if (_cameraOff) {
+      if (_cameraDenied) {
+        System.openAppSettings();
+      } else {
+        _initCamera();
+      }
+      return;
+    }
+    _freeze();
+  }
+
   Widget _shutter() {
+    final off = _cameraOff && !_frozen;
+    final waiting = _waitingForMirage;
     return GestureDetector(
-      onTap: _frozen ? _unfreeze : _freeze,
-      child: Container(
-        width: 76,
-        height: 76,
+      key: _shutterKey,
+      onTap: _onShutter,
+      child: Stack(
+        children: [
+          _shutterFace(off, waiting),
+          // Mirage is still loading: an indefinite ring, as its load gives
+          // no progress.
+          if (waiting)
+            SizedBox.square(
+              dimension: 76,
+              child: CircularProgressIndicator(
+                strokeWidth: 4,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _shutterFace(bool off, bool waiting) {
+    final Widget inner;
+    if (waiting) {
+      inner = const SizedBox.shrink();
+    } else if (_scanning) {
+      inner = const SizedBox(
+        width: 28,
+        height: 28,
+        child: CircularProgressIndicator(strokeWidth: 3),
+      );
+    } else if (off) {
+      inner = const Icon(Icons.no_photography_outlined, color: Colors.white38);
+    } else {
+      inner = Icon(
+        _frozen ? Icons.refresh : Icons.center_focus_strong,
+        color: _frozen ? Colors.white : Colors.black87,
+      );
+    }
+    return Container(
+      width: 76,
+      height: 76,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: off || waiting ? Colors.white38 : Colors.white,
+          width: 4,
+        ),
+      ),
+      padding: const EdgeInsets.all(5),
+      child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 4),
+          color: waiting
+              ? Colors.white70
+              : (_frozen || off ? Colors.white24 : Colors.white),
         ),
-        padding: const EdgeInsets.all(5),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: _frozen ? Colors.white24 : Colors.white,
-          ),
-          child: Center(
-            child: _scanning
-                ? const SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: CircularProgressIndicator(strokeWidth: 3),
-                  )
-                : Icon(_frozen ? Icons.refresh : Icons.center_focus_strong,
-                    color: _frozen ? Colors.white : Colors.black87),
-          ),
-        ),
+        child: Center(child: inner),
       ),
     );
   }
 
   /// "scan 143 ms (frame 12 + Mirage 131) · 6 objects".
   Widget _debugLine() {
-    final error = _scanError ?? widget.engineError;
+    final error = _scanError ?? _engineError ?? _cameraError;
     final r = _last;
     String text;
     if (error != null) {
       text = error;
     } else if (r == null) {
-      text = widget.engine == null
-          ? 'Mirage not loaded'
-          : 'Mirage loaded in ${widget.engine!.loadMs} ms · tap the button to scan';
+      final engine = _engine;
+      text = engine == null
+          ? 'Loading Mirage…'
+          : 'Mirage loaded in ${engine.loadMs} ms · tap the button to scan';
     } else {
       final found = r.scan.objects.length;
       text = 'scan ${r.totalMs} ms (frame ${r.convertMs} + Mirage ${r.modelMs})'
@@ -610,6 +917,7 @@ class _CameraScreenState extends State<CameraScreen>
         error: error,
         options: _options,
         onOptions: (o) => setState(() => _options = o),
+        onReplayOnboarding: widget.onReplayOnboarding,
       ),
       child: Text(
         text,

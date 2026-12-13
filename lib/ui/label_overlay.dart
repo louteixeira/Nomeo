@@ -42,7 +42,14 @@ class LabelOverlay extends StatelessWidget {
     this.showAllAreas = false,
     this.zoom,
     this.stickerArea,
+    this.target,
+    this.targetKey,
   });
+
+  /// Index into [labels] of the sticker a tip points at; its sticker gets
+  /// [targetKey] so the tip can find it on screen.
+  final int? target;
+  final GlobalKey? targetKey;
 
   /// How the photo under the stickers is panned and zoomed, if at all.
   /// Stickers follow it but keep their size.
@@ -114,6 +121,7 @@ class LabelOverlay extends StatelessWidget {
       child: FractionalTranslation(
         translation: const Offset(-0.5, -0.5),
         child: WordSticker(
+          key: i == target ? targetKey : null,
           name: labels[i].name,
           selected: i == selected,
           saved: saved.contains(i),

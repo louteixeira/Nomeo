@@ -44,6 +44,7 @@ Future<void> showDebugSheet(
   required String? error,
   required Map<String, Object?> options,
   required ValueChanged<Map<String, Object?>> onOptions,
+  required VoidCallback onReplayOnboarding,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -59,6 +60,7 @@ Future<void> showDebugSheet(
         error: error,
         options: options,
         onOptions: onOptions,
+        onReplayOnboarding: onReplayOnboarding,
       ),
     ),
   );
@@ -71,6 +73,7 @@ class _DebugSheet extends StatefulWidget {
     required this.error,
     required this.options,
     required this.onOptions,
+    required this.onReplayOnboarding,
   });
 
   final ScrollController scroll;
@@ -78,6 +81,9 @@ class _DebugSheet extends StatefulWidget {
   final String? error;
   final Map<String, Object?> options;
   final ValueChanged<Map<String, Object?>> onOptions;
+
+  /// Shows the first-run screens and tips again; saved words stay.
+  final VoidCallback onReplayOnboarding;
 
   @override
   State<_DebugSheet> createState() => _DebugSheetState();
@@ -160,16 +166,30 @@ class _DebugSheetState extends State<_DebugSheet> {
           ),
         ]),
         const Divider(height: 32),
-        Row(children: [
-          const Expanded(child: Text('Raw engine output')),
-          TextButton.icon(
-            onPressed: raw.isEmpty
-                ? null
-                : () => Clipboard.setData(ClipboardData(text: raw)),
-            icon: const Icon(Icons.copy, size: 16),
-            label: const Text('Copy'),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              widget.onReplayOnboarding();
+            },
+            icon: const Icon(Icons.replay, size: 18),
+            label: const Text('Replay onboarding'),
           ),
-        ]),
+        ),
+        const Divider(height: 32),
+        Row(
+          children: [
+            const Expanded(child: Text('Raw engine output')),
+            TextButton.icon(
+              onPressed: raw.isEmpty
+                  ? null
+                  : () => Clipboard.setData(ClipboardData(text: raw)),
+              icon: const Icon(Icons.copy, size: 16),
+              label: const Text('Copy'),
+            ),
+          ],
+        ),
         SelectableText(
           raw.isEmpty
               ? '(no scan yet)'

@@ -29,5 +29,18 @@ class Speech {
     return language.ttsLocales.first;
   }
 
+  /// Whether the phone has an offline voice for [language]. Null when it
+  /// can't tell (the check exists on Android only).
+  Future<bool?> hasVoice(Language language) async {
+    try {
+      for (final l in language.ttsLocales) {
+        if (await _tts.isLanguageInstalled(l) == true) return true;
+      }
+      return false;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> stop() => _tts.stop();
 }
