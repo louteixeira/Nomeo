@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,7 @@ import '../speech.dart';
 import '../words/word_store.dart';
 import 'label_overlay.dart';
 import 'sheets.dart';
+import 'word_sheet.dart';
 import 'words_screen.dart';
 
 class CameraScreen extends StatefulWidget {
@@ -224,20 +226,21 @@ class _CameraScreenState extends State<CameraScreen>
     });
   }
 
+  /// Opens the word's card and says it; only the card's button saves.
   void _onStickerTap(int i) {
     _flashTimer?.cancel();
     setState(() {
       _flashAreas = false;
-      _selected = _selected == i ? null : i;
+      _selected = i;
     });
-    if (_selected == null) return;
-    _speech.say(_labels[i].name, _labelsLanguage ?? _language);
+    _speak(i);
   }
 
-  /// The selected sticker's bookmark: saves its word.
-  void _onSaveTap(int i) => _saveWord(_labels[i], _labelsLanguage ?? _language);
+  void _speak(int i) => _speech.say(_labels[i].name, _labelsLanguage ?? _language);
 
-  /// Saves a word in the background; its tick and bookmark fill once stored.
+  void _closeCard() => setState(() => _selected = null);
+
+  /// Saves a word in the background; the tick and the card update once stored.
   Future<void> _saveWord(MirageObject object, Language language) async {
     final store = _store, photo = _photo, photoId = _photoId;
     if (store == null || photo == null || photoId == null) return;
@@ -253,6 +256,30 @@ class _CameraScreenState extends State<CameraScreen>
     } catch (e) {
       debugPrint('NOMEO could not save word: $e');
     }
+  }
+
+  /// Roughly the word card's height above the bottom inset.
+  static const _cardHeight = 230.0;
+
+  /// Pans and zooms (up to 1.6×) the frozen photo so the selected object
+  /// sits centred between the top bar and the word card, never pulling the
+  /// photo's edge inside the screen.
+  Matrix4 _zoom(Rect view) {
+    final sel = _selected, frame = _frameSize;
+    if (sel == null || frame == null) return Matrix4.identity();
+    final screen = MediaQuery.sizeOf(context);
+    final r = CoverMapping(frame, screen).rect(_labels[sel].box);
+    final s = math.min(
+        1.6,
+        math.max(1.0,
+            math.min(view.width * 0.85 / r.width, view.height * 0.8 / r.height)));
+    final double tx = (view.center.dx - r.center.dx * s)
+        .clamp(screen.width - screen.width * s, 0.0);
+    final double ty = (view.center.dy - r.center.dy * s)
+        .clamp(math.min(0.0, view.bottom + 28 - screen.height * s), 0.0);
+    return Matrix4.identity()
+      ..translateByDouble(tx, ty, 0, 1)
+      ..scaleByDouble(s, s, 1, 1);
   }
 
   /// Indexes of stickers whose word is in the deck.
@@ -279,24 +306,64 @@ class _CameraScreenState extends State<CameraScreen>
 
   @override
   Widget build(BuildContext context) {
+    final sel = _selected;
+    final saved = _savedLabels;
+    final screen = MediaQuery.sizeOf(context);
+    final inset = MediaQuery.paddingOf(context);
+    // The space between the top bar and the word card.
+    final view = Rect.fromLTRB(0, inset.top + 56, screen.width,
+        screen.height - inset.bottom - _cardHeight);
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          _imageLayer(),
-          if (_frameSize != null && _labels.isNotEmpty)
-            LabelOverlay(
-              labels: _labels,
-              frameSize: _frameSize!,
-              selected: _selected,
-              saved: _savedLabels,
-              onTap: _onStickerTap,
-              onSave: _store == null ? null : _onSaveTap,
-              showAllAreas: _flashAreas,
+          // The photo and the stickers move together onto the selected object.
+          TweenAnimationBuilder<Matrix4>(
+            tween: Matrix4Tween(end: _zoom(view)),
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            builder: (context, zoom, _) => Stack(
+              fit: StackFit.expand,
+              children: [
+                _frozen
+                    ? Transform(transform: zoom, child: _imageLayer())
+                    : _imageLayer(),
+                if (_frameSize != null && _labels.isNotEmpty)
+                  LabelOverlay(
+                    labels: _labels,
+                    frameSize: _frameSize!,
+                    selected: sel,
+                    saved: saved,
+                    onTap: _onStickerTap,
+                    showAllAreas: _flashAreas,
+                    zoom: zoom.isIdentity() ? null : zoom,
+                    stickerArea: sel == null ? null : view.deflate(10),
+                  ),
+              ],
             ),
-          SafeArea(child: _topBar()),
-          Align(alignment: Alignment.bottomCenter, child: _bottomBar()),
+          ),
+          SafeArea(
+            child: Align(alignment: Alignment.topCenter, child: _topBar()),
+          ),
+          // The word's card replaces the shutter row while it is open.
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: sel == null
+                ? _bottomBar()
+                : WordSheet(
+                    key: ValueKey(sel),
+                    name: _labels[sel].name,
+                    details: _labels[sel].details,
+                    saved: saved.contains(sel),
+                    onSpeak: () => _speak(sel),
+                    onSave: _store == null
+                        ? null
+                        : () => _saveWord(
+                            _labels[sel], _labelsLanguage ?? _language),
+                    onClose: _closeCard,
+                  ),
+          ),
         ],
       ),
     );
@@ -306,7 +373,7 @@ class _CameraScreenState extends State<CameraScreen>
     final photo = _photo;
     if (photo != null) {
       return GestureDetector(
-        onTap: () => setState(() => _selected = null),
+        onTap: _closeCard,
         child: Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true),
       );
     }

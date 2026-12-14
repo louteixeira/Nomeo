@@ -4,9 +4,10 @@ import '../engine/anchor.dart';
 import '../engine/mirage_result.dart';
 
 /// Maps normalised image coordinates onto a widget showing that image with
-/// BoxFit.cover (centred, cropped on the long side).
+/// BoxFit.cover (centred, cropped on the long side), then through [zoom]
+/// (the photo panned and zoomed onto the selected object).
 class CoverMapping {
-  CoverMapping(Size image, this.view) {
+  CoverMapping(Size image, this.view, {this.zoom}) {
     final scale = (view.width / image.width) > (view.height / image.height)
         ? view.width / image.width
         : view.height / image.height;
@@ -15,11 +16,15 @@ class CoverMapping {
   }
 
   final Size view;
+  final Matrix4? zoom;
   late final Size shown;
   late final Offset offset;
 
-  Offset point(Offset n) =>
-      offset + Offset(n.dx * shown.width, n.dy * shown.height);
+  Offset point(Offset n) {
+    final p = offset + Offset(n.dx * shown.width, n.dy * shown.height);
+    final z = zoom;
+    return z == null ? p : MatrixUtils.transformPoint(z, p);
+  }
 
   Rect rect(Rect n) => Rect.fromPoints(point(n.topLeft), point(n.bottomRight));
 }
@@ -33,13 +38,19 @@ class LabelOverlay extends StatelessWidget {
     required this.frameSize,
     required this.selected,
     required this.onTap,
-    this.onSave,
     this.saved = const {},
     this.showAllAreas = false,
+    this.zoom,
+    this.stickerArea,
   });
 
-  /// Saves the word at this index (the bookmark under the selected sticker).
-  final ValueChanged<int>? onSave;
+  /// How the photo under the stickers is panned and zoomed, if at all.
+  /// Stickers follow it but keep their size.
+  final Matrix4? zoom;
+
+  /// Where stickers may show while zoomed (between the top bar and the word
+  /// card); ones the zoom pushes outside it hide.
+  final Rect? stickerArea;
 
   /// Indexes into [labels] of words already in the deck; they get a tick.
   final Set<int> saved;
@@ -56,14 +67,14 @@ class LabelOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      final map = CoverMapping(frameSize, constraints.biggest);
+      final map = CoverMapping(frameSize, constraints.biggest, zoom: zoom);
       final anchors = stickerAnchors(labels, frameSize);
       double area(int i) => labels[i].box.width * labels[i].box.height;
       // Draw small objects last so their stickers sit on top.
       final ordered = [for (var i = 0; i < labels.length; i++) i]
         ..sort((a, b) => area(b).compareTo(area(a)));
       final sel = selected;
-      // The selected sticker goes last, so its detail words sit on top.
+      // The selected sticker goes last, so it sits on top.
       if (sel != null && ordered.remove(sel)) ordered.add(sel);
       return Stack(
         fit: StackFit.expand,
@@ -84,7 +95,10 @@ class LabelOverlay extends StatelessWidget {
               ),
             ),
           for (final i in ordered)
-            _positioned(map, i, anchors[i], constraints.biggest),
+            if (zoom == null ||
+                (stickerArea ?? Offset.zero & constraints.biggest)
+                    .contains(map.point(anchors[i])))
+              _positioned(map, i, anchors[i], constraints.biggest),
         ],
       );
     });
@@ -101,11 +115,9 @@ class LabelOverlay extends StatelessWidget {
         translation: const Offset(-0.5, -0.5),
         child: WordSticker(
           name: labels[i].name,
-          details: labels[i].details,
           selected: i == selected,
           saved: saved.contains(i),
           onTap: () => onTap(i),
-          onSave: onSave == null ? null : () => onSave!(i),
         ),
       ),
     );
@@ -118,21 +130,14 @@ class WordSticker extends StatelessWidget {
     required this.name,
     required this.selected,
     required this.onTap,
-    this.onSave,
     this.saved = false,
-    this.details = const [],
   });
-
-  /// Shown as a bookmark beside the details while selected; filled once saved.
-  final VoidCallback? onSave;
 
   final String name;
 
   /// Shows a small tick: the word is in the deck.
   final bool saved;
 
-  /// Shown under the sticker while it is selected.
-  final List<String> details;
   final bool selected;
   final VoidCallback onTap;
 
@@ -172,7 +177,7 @@ class WordSticker extends StatelessWidget {
       ),
     );
     // The tick sits on the corner, outside the pill's layout.
-    final sticker = Stack(
+    return Stack(
       clipBehavior: Clip.none,
       children: [
         pill,
@@ -188,40 +193,6 @@ class WordSticker extends StatelessWidget {
             ),
           ),
         ),
-      ],
-    );
-    final onSave = this.onSave;
-    if (!selected || (details.isEmpty && onSave == null)) return sticker;
-    final row = ConstrainedBox(
-      key: const ValueKey('details'),
-      constraints: const BoxConstraints(maxWidth: 280),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 6,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final d in details) _DetailChip(d),
-            if (onSave != null)
-              _SaveButton(saved: saved, color: accent, onPressed: onSave),
-          ],
-        ),
-      ),
-    );
-    // The row hangs below the sticker, inside the layout so the bookmark
-    // gets taps; an invisible copy above keeps the sticker on its anchor.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IgnorePointer(
-          child: ExcludeSemantics(
-            child: Opacity(opacity: 0, child: KeyedSubtree(child: row)),
-          ),
-        ),
-        sticker,
-        row,
       ],
     );
   }
@@ -245,72 +216,6 @@ class _Tick extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 3)],
       ),
       child: const Icon(Icons.check, size: 12, color: Colors.white),
-    );
-  }
-}
-
-/// The bookmark in a selected sticker's detail row: saves the word.
-class _SaveButton extends StatelessWidget {
-  const _SaveButton({
-    required this.saved,
-    required this.color,
-    required this.onPressed,
-  });
-
-  final bool saved;
-  final Color color;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: saved ? 'Saved to My words' : 'Save to My words',
-      child: Material(
-        color: const Color(0xE6FFFFFF),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          // Saving again only adds this photo's picture (up to the limit).
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.all(5),
-            child: Icon(
-              saved ? Icons.bookmark : Icons.bookmark_border,
-              size: 20,
-              color: saved ? color : const Color(0xFF374151),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One quiet detail word under a selected sticker (`gefleckt`, `links`).
-class _DetailChip extends StatelessWidget {
-  const _DetailChip(this.word);
-
-  final String word;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const ShapeDecoration(
-        color: Color(0xE6FFFFFF),
-        shape: StadiumBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Text(
-          word,
-          style: const TextStyle(
-            color: Color(0xFF374151),
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            height: 1.1,
-          ),
-        ),
-      ),
     );
   }
 }
@@ -355,7 +260,9 @@ class _AllAreasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AllAreasPainter old) =>
-      old.labels != labels || old.map.view != map.view;
+      old.labels != labels ||
+      old.map.view != map.view ||
+      old.map.zoom != map.zoom;
 }
 
 /// The tapped object: everything else is dimmed, so the area shows on any
@@ -392,5 +299,7 @@ class _SpotlightPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SpotlightPainter old) =>
-      old.label != label || old.map.view != map.view;
+      old.label != label ||
+      old.map.view != map.view ||
+      old.map.zoom != map.zoom;
 }
