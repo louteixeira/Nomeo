@@ -470,6 +470,11 @@ class _CameraScreenState extends State<CameraScreen>
     };
   }
 
+  Future<void> _changeLanguage() async {
+    final picked = await showLanguagePage(context, widget.settings);
+    if (mounted && picked != null && picked != _language) _setLanguage(picked);
+  }
+
   Future<void> _openWords() async {
     final store = _store;
     if (store == null) return;
@@ -698,6 +703,14 @@ class _CameraScreenState extends State<CameraScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
+          // The one language for scans, speech and My words; set in
+          // onboarding and changed here.
+          IconButton.filledTonal(
+            tooltip: 'Language: ${_language.name}',
+            icon: const Icon(Icons.translate),
+            onPressed: _changeLanguage,
+          ),
+          const Spacer(),
           Badge(
             isLabelVisible: _wordsBadge,
             label: Text('${_store?.length ?? 0}'),
@@ -737,11 +750,12 @@ class _CameraScreenState extends State<CameraScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // The language and the gallery sit either side of the shutter.
+              // The gallery sits right of the shutter; an empty slot on the
+              // left keeps the shutter centred.
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _languageButton(),
+                  const SizedBox.square(dimension: _sideButtonSize),
                   const SizedBox(width: 32),
                   _shutter(),
                   const SizedBox(width: 32),
@@ -761,38 +775,7 @@ class _CameraScreenState extends State<CameraScreen>
     );
   }
 
-  static const _languageButtonSize = 48.0;
-
-  /// The language code ("DE"); opens the picker.
-  Widget _languageButton() {
-    return Tooltip(
-      message: 'Language: ${_language.name}',
-      child: Material(
-        color: Colors.white24,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () async {
-            final picked = await showLanguagePicker(context, _language);
-            if (picked != null && picked != _language) _setLanguage(picked);
-          },
-          child: SizedBox.square(
-            dimension: _languageButtonSize,
-            child: Center(
-              child: Text(
-                _language.code.toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  static const _sideButtonSize = 48.0;
 
   /// Picks a photo from the gallery instead of taking one.
   Widget _galleryButton() {
@@ -805,7 +788,7 @@ class _CameraScreenState extends State<CameraScreen>
           customBorder: const CircleBorder(),
           onTap: _scanning ? null : _pickPhoto,
           child: const SizedBox.square(
-            dimension: _languageButtonSize,
+            dimension: _sideButtonSize,
             child: Icon(Icons.photo_library_outlined, color: Colors.white),
           ),
         ),

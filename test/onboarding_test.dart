@@ -79,6 +79,25 @@ void main() {
     );
   });
 
+  testWidgets(
+    'the camera top bar changes the one language, and there is no DE button',
+    (tester) async {
+      phone(tester);
+      final s = settings(onboarded: true)..language = 'de';
+      await tester.pumpWidget(NomeoApp(settings: s, mirage: mirage));
+      expect(find.text('DE'), findsNothing);
+      await tester.tap(find.byTooltip('Language: Deutsch'));
+      await tester.pumpAndSettle();
+      expect(find.text('I’m learning…'), findsOneWidget);
+      await tester.tap(find.text('Français'));
+      await tester.pump();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(s.language, 'fr');
+      expect(find.byTooltip('Language: Français'), findsOneWidget);
+    },
+  );
+
   group('tips', () {
     Tip? tip({
       bool tipsDone = false,

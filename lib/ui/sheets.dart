@@ -4,38 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/mirage_engine.dart';
-import '../languages.dart';
-
-Future<Language?> showLanguagePicker(BuildContext context, Language current) {
-  return showModalBottomSheet<Language>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text('Language you are learning',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            ),
-            for (final l in languages)
-              ListTile(
-                leading: CircleAvatar(child: Text(l.code.toUpperCase())),
-                title: Text(l.name),
-                trailing: l == current ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.pop(context, l),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 /// Everything the first test build needs to settle the plan's open
 /// questions: raw engine output, timings, and two switches.
 Future<void> showDebugSheet(

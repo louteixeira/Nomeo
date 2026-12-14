@@ -33,8 +33,7 @@ class Onboarding extends StatefulWidget {
 class _OnboardingState extends State<Onboarding> {
   int _page = 0;
 
-  late final _phone =
-      widget.phoneLanguage ?? PlatformDispatcher.instance.locale.languageCode;
+  late final _phone = widget.phoneLanguage ?? phoneLanguage();
 
   /// The welcome photo's stickers: French, unless that's the phone's language.
   String get _welcomeLanguage => _phone == 'fr' ? 'es' : 'fr';
@@ -81,6 +80,29 @@ class _OnboardingState extends State<Onboarding> {
       ),
     );
   }
+}
+
+/// The phone's own language code (`pt`, `de`…).
+String phoneLanguage() => PlatformDispatcher.instance.locale.languageCode;
+
+/// "I'm learning…" on its own page, to change the language after
+/// onboarding. Pops with the picked language, already set in [settings].
+Future<Language?> showLanguagePage(BuildContext context, Settings settings) {
+  return Navigator.of(context).push<Language>(
+    MaterialPageRoute(
+      builder: (context) => Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(backgroundColor: Colors.black),
+        body: LanguagePage(
+          choices: learnable(phoneLanguage()),
+          settings: settings,
+          action: 'Done',
+          topPadding: 0,
+          onNext: () => Navigator.of(context).pop(settings.learning),
+        ),
+      ),
+    ),
+  );
 }
 
 const _buttonText = TextStyle(
@@ -205,11 +227,17 @@ class LanguagePage extends StatefulWidget {
     required this.choices,
     required this.settings,
     required this.onNext,
+    this.action = 'Continue',
+    this.topPadding = 20,
   });
 
   final List<Language> choices;
   final Settings settings;
   final VoidCallback onNext;
+
+  /// The main button's label ("Continue", or "Done" from the camera).
+  final String action;
+  final double topPadding;
 
   @override
   State<LanguagePage> createState() => _LanguagePageState();
@@ -251,7 +279,7 @@ class _LanguagePageState extends State<LanguagePage> {
     final picked = _picked;
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        padding: EdgeInsets.fromLTRB(20, widget.topPadding, 20, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -271,7 +299,7 @@ class _LanguagePageState extends State<LanguagePage> {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'Switch any time from the camera screen.',
+                'Change it any time from the camera screen.',
                 style: TextStyle(
                   color: Colors.white60,
                   fontSize: 15,
@@ -303,7 +331,9 @@ class _LanguagePageState extends State<LanguagePage> {
             FilledButton(
               style: _bigButton(),
               onPressed: picked == null ? null : _continue,
-              child: Text(_voiceMissing ? 'Continue anyway' : 'Continue'),
+              child: Text(
+                _voiceMissing ? '${widget.action} anyway' : widget.action,
+              ),
             ),
           ],
         ),
