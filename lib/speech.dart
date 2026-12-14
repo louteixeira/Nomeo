@@ -29,5 +29,41 @@ class Speech {
     return language.ttsLocales.first;
   }
 
+  /// Whether the phone has a downloaded voice for [language]. Null when it
+  /// can't tell (no voice list, or not Android): then no notice shows.
+  Future<bool?> hasVoice(Language language) async {
+    try {
+      return hasOfflineVoice(await _tts.getVoices, language.code);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> stop() => _tts.stop();
+}
+
+/// Reads flutter_tts's `getVoices` list on Android (maps with `locale`,
+/// `network_required` and tab-separated `features`): true when any voice in
+/// [code] (`de`, `de-DE`, `de_AT`…) works offline and is downloaded, false
+/// when none does, null when the list can't tell (empty, or not Android's).
+///
+/// The plugin's own `isLanguageInstalled` checks only the first `de-DE`
+/// voice, so one variant not downloaded read as "no German voice".
+bool? hasOfflineVoice(Object? voices, String code) {
+  if (voices is! List) return null;
+  var android = false;
+  for (final v in voices) {
+    // Without these fields (another platform) we can't tell.
+    if (v is! Map || v['network_required'] == null || v['features'] == null) {
+      continue;
+    }
+    android = true;
+    final locale = '${v['locale'] ?? ''}'.toLowerCase().replaceAll('_', '-');
+    if (locale != code && !locale.startsWith('$code-')) continue;
+    final features = '${v['features']}'.split('\t');
+    if (v['network_required'] != '1' && !features.contains('notInstalled')) {
+      return true;
+    }
+  }
+  return android ? false : null;
 }

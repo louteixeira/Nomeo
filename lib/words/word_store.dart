@@ -201,6 +201,9 @@ class WordStore {
           if (s.language == language) s,
       ];
 
+  /// How many words are saved, in every language.
+  int get length => _cards.length;
+
   bool has(String language, String name) =>
       _cards.containsKey(wordKey(language, name));
 

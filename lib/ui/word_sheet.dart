@@ -13,7 +13,12 @@ class WordSheet extends StatefulWidget {
     this.saved = false,
     this.translation,
     this.details = const [],
+    this.saveKey,
+    this.measureKey,
   });
+
+  /// Put on the save button and the card, so a tip can point at them.
+  final GlobalKey? saveKey, measureKey;
 
   final String name;
 
@@ -63,6 +68,7 @@ class _WordSheetState extends State<WordSheet> {
           setState(() => _drag = (_drag + d.delta.dy).clamp(0, 400)),
       onVerticalDragEnd: _dragEnd,
       child: AnimatedContainer(
+        key: widget.measureKey,
         duration: Duration(milliseconds: _drag == 0 ? 150 : 0),
         transform: Matrix4.translationValues(0, _drag, 0),
         decoration: const BoxDecoration(
@@ -152,6 +158,7 @@ class _WordSheetState extends State<WordSheet> {
                 ],
                 const SizedBox(height: 18),
                 Padding(
+                  key: widget.saveKey,
                   padding: const EdgeInsets.only(right: 4),
                   child: _SaveButton(saved: widget.saved, onPressed: widget.onSave),
                 ),
