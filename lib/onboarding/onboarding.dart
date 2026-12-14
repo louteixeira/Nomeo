@@ -98,6 +98,7 @@ Future<Language?> showLanguagePage(BuildContext context, Settings settings) {
           settings: settings,
           action: 'Done',
           topPadding: 0,
+          examples: false,
           onNext: () => Navigator.of(context).pop(settings.learning),
         ),
       ),
@@ -229,6 +230,7 @@ class LanguagePage extends StatefulWidget {
     required this.onNext,
     this.action = 'Continue',
     this.topPadding = 20,
+    this.examples = true,
   });
 
   final List<Language> choices;
@@ -238,6 +240,10 @@ class LanguagePage extends StatefulWidget {
   /// The main button's label ("Continue", or "Done" from the camera).
   final String action;
   final double topPadding;
+
+  /// Shows the cat's name on each row, tying the list to the welcome photo;
+  /// only in onboarding.
+  final bool examples;
 
   @override
   State<LanguagePage> createState() => _LanguagePageState();
@@ -315,6 +321,7 @@ class _LanguagePageState extends State<LanguagePage> {
                   for (final l in widget.choices) ...[
                     _LanguageRow(
                       l,
+                      example: widget.examples,
                       selected: l == picked,
                       onTap: () => _pick(l),
                     ),
@@ -345,11 +352,13 @@ class _LanguagePageState extends State<LanguagePage> {
 class _LanguageRow extends StatelessWidget {
   const _LanguageRow(
     this.language, {
+    required this.example,
     required this.selected,
     required this.onTap,
   });
 
   final Language language;
+  final bool example;
   final bool selected;
   final VoidCallback onTap;
 
@@ -402,26 +411,27 @@ class _LanguageRow extends StatelessWidget {
                   ),
                 ),
                 // The cat's name, drawn as a Nomeo sticker.
-                DecoratedBox(
-                  decoration: const ShapeDecoration(
-                    color: Colors.white,
-                    shape: StadiumBorder(),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 5,
+                if (example)
+                  DecoratedBox(
+                    decoration: const ShapeDecoration(
+                      color: Colors.white,
+                      shape: StadiumBorder(),
                     ),
-                    child: Text(
-                      sampleWord(language.code),
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      child: Text(
+                        sampleWord(language.code),
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
-                ),
                 const SizedBox(width: 14),
                 Icon(
                   selected ? Icons.check_circle : Icons.circle_outlined,

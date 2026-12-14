@@ -58,6 +58,7 @@ void main() {
         await tester.tap(find.text('Get started'));
         await tester.pumpAndSettle();
         expect(find.text('I’m learning…'), findsOneWidget);
+        expect(find.text('le chat'), findsOneWidget);
         // Nothing picked yet: Continue waits for a choice.
         expect(
           tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
@@ -89,6 +90,8 @@ void main() {
       await tester.tap(find.byTooltip('Language: Deutsch'));
       await tester.pumpAndSettle();
       expect(find.text('I’m learning…'), findsOneWidget);
+      // Plain rows here: the cat examples belong to onboarding.
+      expect(find.text('le chat'), findsNothing);
       await tester.tap(find.text('Français'));
       await tester.pump();
       await tester.tap(find.text('Done'));
