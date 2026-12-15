@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../ui/word_sheet.dart';
+import '../ui/theme.dart';
 
 /// The three first-run tips on the camera screen, in order.
 enum Tip { shutter, sticker, save }
@@ -33,9 +33,10 @@ bool nothingFound({
   required int stickers,
 }) => frozen && !busy && scanned && stickers == 0;
 
-const _ink = Color(0xFF111827), _muted = Color(0xFF6B7280);
+/// Tip bubbles and cards: a solid dark surface, readable over any photo.
+const _card = Color(0xFF1C1C1C);
 
-/// A white bubble pointing at [target], with a green halo around [halo]
+/// A dark bubble pointing at [target], with a daylight halo around [halo]
 /// (or [target], unless [haloed] is false). It sits above the target when there is room, else below.
 /// [step] is "Tip 1 of 3"; with [onSkip] the footer offers "Skip tips".
 /// It measures the targets after each frame, so it follows them when the
@@ -107,13 +108,18 @@ class _CoachMarkState extends State<CoachMark> {
     final tip = above
         ? Offset(target.center.dx, target.top - _gap)
         : Offset(target.center.dx, target.bottom + _gap);
-    final accent = Theme.of(context).colorScheme.primary;
     return Stack(
       fit: StackFit.expand,
       children: [
         IgnorePointer(
           child: CustomPaint(
-            painter: _HaloPainter(halo, widget.circle, accent, tip, above),
+            painter: _HaloPainter(
+              halo,
+              widget.circle,
+              Lume.daylight,
+              tip,
+              above,
+            ),
           ),
         ),
         CustomSingleChildLayout(
@@ -128,10 +134,10 @@ class _CoachMarkState extends State<CoachMark> {
     final step = widget.step, sub = widget.sub, onSkip = widget.onSkip;
     final footer = step != null || onSkip != null;
     return Material(
-      color: Colors.white,
+      color: _card,
       elevation: 10,
       shadowColor: Colors.black87,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(Lume.radius),
       child: Padding(
         padding: EdgeInsets.fromLTRB(18, 14, 12, footer ? 4 : 16),
         child: Column(
@@ -141,7 +147,7 @@ class _CoachMarkState extends State<CoachMark> {
             Text(
               widget.text,
               style: const TextStyle(
-                color: _ink,
+                color: Colors.white,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
                 height: 1.25,
@@ -152,7 +158,7 @@ class _CoachMarkState extends State<CoachMark> {
               Text(
                 sub,
                 style: const TextStyle(
-                  color: _muted,
+                  color: Lume.dim,
                   fontSize: 14,
                   height: 1.35,
                 ),
@@ -164,8 +170,8 @@ class _CoachMarkState extends State<CoachMark> {
                   Expanded(
                     child: Text(
                       step ?? '',
-                      style: TextStyle(
-                        color: WordSheet.scheme.primary,
+                      style: const TextStyle(
+                        color: Lume.daylight,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -174,7 +180,7 @@ class _CoachMarkState extends State<CoachMark> {
                   if (onSkip != null)
                     TextButton(
                       style: TextButton.styleFrom(
-                        foregroundColor: _muted,
+                        foregroundColor: Lume.dim,
                         textStyle: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -275,7 +281,7 @@ class _HaloPainter extends CustomPainter {
         ..lineTo(x + 11, base)
         ..lineTo(x, tip.dy)
         ..close(),
-      Paint()..color = Colors.white,
+      Paint()..color = _card,
     );
   }
 
@@ -292,12 +298,11 @@ class NothingFoundCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = WordSheet.scheme;
     return Material(
-      color: Colors.white,
+      color: _card,
       elevation: 10,
       shadowColor: Colors.black87,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(Lume.radius),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
         child: Column(
@@ -307,7 +312,7 @@ class NothingFoundCard extends StatelessWidget {
             const Text(
               'Nothing to name here',
               style: TextStyle(
-                color: _ink,
+                color: Colors.white,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
@@ -315,14 +320,12 @@ class NothingFoundCard extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'Try a single object up close, like a cup or a plant, then tap the shutter again.',
-              style: TextStyle(color: _muted, fontSize: 15, height: 1.4),
+              style: TextStyle(color: Lume.dim, fontSize: 15, height: 1.4),
             ),
             const SizedBox(height: 14),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(46),
-                foregroundColor: scheme.primary,
-                side: BorderSide(color: scheme.outlineVariant),
                 textStyle: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -359,10 +362,10 @@ class FirstWordCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final picture = this.picture;
     return Material(
-      color: scheme.surfaceContainerHigh,
+      color: _card,
       elevation: 10,
       shadowColor: Colors.black,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(Lume.radius),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
         child: Row(
@@ -386,22 +389,10 @@ class FirstWordCard extends StatelessWidget {
                           errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         ),
                 ),
-                Positioned(
-                  right: -6,
-                  bottom: -6,
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: scheme.surfaceContainerHigh,
-                        width: 2.5,
-                      ),
-                    ),
-                    child: Icon(Icons.check, size: 14, color: scheme.onPrimary),
-                  ),
+                const Positioned(
+                  right: -3,
+                  bottom: -3,
+                  child: SavedDot(size: 12),
                 ),
               ],
             ),
@@ -413,8 +404,8 @@ class FirstWordCard extends StatelessWidget {
                 children: [
                   Text(
                     'Your first word!',
-                    style: TextStyle(
-                      color: scheme.primary,
+                    style: const TextStyle(
+                      color: Lume.daylight,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.2,
@@ -435,7 +426,7 @@ class FirstWordCard extends StatelessWidget {
                       ],
                     ),
                     style: const TextStyle(
-                      color: Colors.white70,
+                      color: Lume.dim,
                       fontSize: 16,
                       height: 1.3,
                     ),

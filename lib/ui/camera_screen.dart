@@ -23,6 +23,7 @@ import '../system.dart';
 import '../words/word_store.dart';
 import 'label_overlay.dart';
 import 'sheets.dart';
+import 'theme.dart';
 import 'word_sheet.dart';
 import 'words_screen.dart';
 
@@ -705,7 +706,7 @@ class _CameraScreenState extends State<CameraScreen>
         children: [
           // The one language for scans, speech and My words; set in
           // onboarding and changed here.
-          IconButton.filledTonal(
+          GlassIconButton(
             tooltip: 'Language: ${_language.name}',
             icon: const Icon(Icons.translate),
             onPressed: _changeLanguage,
@@ -715,7 +716,7 @@ class _CameraScreenState extends State<CameraScreen>
             isLabelVisible: _wordsBadge,
             label: Text('${_store?.length ?? 0}'),
             offset: const Offset(-2, 2),
-            child: IconButton.filledTonal(
+            child: GlassIconButton(
               tooltip: 'My words',
               icon: const Icon(Icons.collections_bookmark_outlined),
               onPressed: _store == null ? null : _openWords,
@@ -723,7 +724,7 @@ class _CameraScreenState extends State<CameraScreen>
           ),
           if (_frozen) const SizedBox(width: 8),
           if (_frozen)
-            IconButton.filledTonal(
+            GlassIconButton(
               tooltip: 'Back to camera',
               icon: const Icon(Icons.close),
               onPressed: _unfreeze,
@@ -779,20 +780,11 @@ class _CameraScreenState extends State<CameraScreen>
 
   /// Picks a photo from the gallery instead of taking one.
   Widget _galleryButton() {
-    return Tooltip(
-      message: 'Pick from gallery',
-      child: Material(
-        color: Colors.white24,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: _scanning ? null : _pickPhoto,
-          child: const SizedBox.square(
-            dimension: _sideButtonSize,
-            child: Icon(Icons.photo_library_outlined, color: Colors.white),
-          ),
-        ),
-      ),
+    return GlassIconButton(
+      tooltip: 'Pick from gallery',
+      size: _sideButtonSize,
+      icon: const Icon(Icons.photo_library_outlined),
+      onPressed: _scanning ? null : _pickPhoto,
     );
   }
 

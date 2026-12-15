@@ -7,6 +7,7 @@ import '../settings.dart';
 import '../speech.dart';
 import '../system.dart';
 import '../ui/label_overlay.dart';
+import '../ui/theme.dart';
 import 'sample_scene.dart';
 
 /// First run: what Nomeo does, the language to learn, then why it needs the
@@ -54,7 +55,6 @@ class _OnboardingState extends State<Onboarding> {
         if (!didPop) setState(() => _page--);
       },
       child: Scaffold(
-        backgroundColor: Colors.black,
         body: AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
           child: switch (_page) {
@@ -91,8 +91,7 @@ Future<Language?> showLanguagePage(BuildContext context, Settings settings) {
   return Navigator.of(context).push<Language>(
     MaterialPageRoute(
       builder: (context) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.black),
+        appBar: AppBar(),
         body: LanguagePage(
           choices: learnable(phoneLanguage()),
           settings: settings,
@@ -106,17 +105,7 @@ Future<Language?> showLanguagePage(BuildContext context, Settings settings) {
   );
 }
 
-const _buttonText = TextStyle(
-  fontSize: 17,
-  fontWeight: FontWeight.w600,
-  letterSpacing: 0.1,
-);
-const _ink = Color(0xFF111827);
-
-ButtonStyle _bigButton() => FilledButton.styleFrom(
-  minimumSize: const Size.fromHeight(56),
-  textStyle: _buttonText,
-);
+const _buttonText = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
 
 /// 1. The sample photo, already labelled, says what the app does.
 class WelcomePage extends StatelessWidget {
@@ -128,7 +117,6 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     // The photo takes whatever the words and the button leave.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -156,7 +144,7 @@ class WelcomePage extends StatelessWidget {
                         Color(0x99000000),
                         Color(0x00000000),
                         Color(0x00000000),
-                        Colors.black,
+                        Lume.night,
                       ],
                     ),
                   ),
@@ -172,16 +160,8 @@ class WelcomePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Nomeo',
-                  style: TextStyle(
-                    color: scheme.primary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-                const SizedBox(height: 8),
+                const Wordmark(),
+                const SizedBox(height: 18),
                 const Text(
                   'Learn a language by looking around you',
                   style: TextStyle(
@@ -189,23 +169,17 @@ class WelcomePage extends StatelessWidget {
                     fontSize: 30,
                     fontWeight: FontWeight.w700,
                     height: 1.15,
-                    letterSpacing: -0.4,
                   ),
                 ),
                 const SizedBox(height: 12),
                 const Text(
                   'Point your camera at anything and see its name in the language you want to learn.',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 16,
-                    height: 1.4,
-                  ),
+                  style: TextStyle(color: Lume.dim, fontSize: 16, height: 1.45),
                 ),
-                const SizedBox(height: 48),
+                const SizedBox(height: 40),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    style: _bigButton(),
                     onPressed: onNext,
                     child: const Text('Get started'),
                   ),
@@ -297,7 +271,6 @@ class _LanguagePageState extends State<LanguagePage> {
                   color: Colors.white,
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: -0.4,
                 ),
               ),
             ),
@@ -306,11 +279,7 @@ class _LanguagePageState extends State<LanguagePage> {
               padding: EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 'Change it any time from the camera screen.',
-                style: TextStyle(
-                  color: Colors.white60,
-                  fontSize: 15,
-                  height: 1.35,
-                ),
+                style: TextStyle(color: Lume.dim, fontSize: 15, height: 1.35),
               ),
             ),
             const SizedBox(height: 20),
@@ -336,7 +305,6 @@ class _LanguagePageState extends State<LanguagePage> {
             ),
             const SizedBox(height: 8),
             FilledButton(
-              style: _bigButton(),
               onPressed: picked == null ? null : _continue,
               child: Text(
                 _voiceMissing ? '${widget.action} anyway' : widget.action,
@@ -366,18 +334,16 @@ class _LanguageRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: selected
-          ? scheme.primaryContainer.withValues(alpha: 0.45)
-          : scheme.surfaceContainerHigh,
+      color: scheme.surfaceContainerHigh,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Lume.radius),
         side: BorderSide(
-          color: selected ? scheme.primary : Colors.transparent,
+          color: selected ? Lume.daylight : Colors.transparent,
           width: 2,
         ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Lume.radius),
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 62),
@@ -414,28 +380,21 @@ class _LanguageRow extends StatelessWidget {
                 if (example)
                   DecoratedBox(
                     decoration: const ShapeDecoration(
-                      color: Colors.white,
+                      color: Colors.black,
                       shape: StadiumBorder(),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 5,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 7),
                       child: Text(
                         sampleWord(language.code),
-                        style: const TextStyle(
-                          color: _ink,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: WordSticker.text,
                       ),
                     ),
                   ),
                 const SizedBox(width: 14),
                 Icon(
-                  selected ? Icons.check_circle : Icons.circle_outlined,
-                  color: selected ? scheme.primary : scheme.outline,
+                  selected ? Icons.radio_button_checked : Icons.circle_outlined,
+                  color: selected ? Lume.daylight : scheme.outline,
                   size: 24,
                 ),
               ],
@@ -459,7 +418,7 @@ class _VoiceNotice extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Lume.radius),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 12, 6),
@@ -469,9 +428,9 @@ class _VoiceNotice extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
+                const Icon(
                   Icons.volume_off_outlined,
-                  color: scheme.tertiary,
+                  color: Colors.white,
                   size: 22,
                 ),
                 const SizedBox(width: 12),
@@ -506,6 +465,7 @@ class _VoiceNotice extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: TextButton.icon(
                 style: TextButton.styleFrom(
+                  foregroundColor: Lume.daylight,
                   textStyle: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -539,7 +499,6 @@ class CameraPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(28, 36, 28, 12),
@@ -554,7 +513,7 @@ class CameraPage extends StatelessWidget {
                 child: AspectRatio(
                   aspectRatio: 240 / 290,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(Lume.radius),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -591,7 +550,6 @@ class CameraPage extends StatelessWidget {
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
                 height: 1.2,
-                letterSpacing: -0.3,
               ),
             ),
             const SizedBox(height: 16),
@@ -603,7 +561,7 @@ class CameraPage extends StatelessWidget {
                   child: Icon(
                     Icons.lock_outline_rounded,
                     size: 20,
-                    color: scheme.primary,
+                    color: Colors.white,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -611,7 +569,7 @@ class CameraPage extends StatelessWidget {
                   child: Text(
                     'Photos never leave your phone. Everything is recognised on the device.',
                     style: TextStyle(
-                      color: Colors.white70,
+                      color: Lume.dim,
                       fontSize: 16,
                       height: 1.4,
                     ),
@@ -622,7 +580,6 @@ class CameraPage extends StatelessWidget {
             const Spacer(),
             const SizedBox(height: 24),
             FilledButton.icon(
-              style: _bigButton(),
               onPressed: onAllow,
               icon: const Icon(Icons.photo_camera_outlined),
               label: const Text('Allow camera'),
@@ -631,7 +588,7 @@ class CameraPage extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
-                foregroundColor: Colors.white70,
+                foregroundColor: Lume.dim,
                 textStyle: _buttonText.copyWith(fontSize: 16),
               ),
               onPressed: onNotNow,
@@ -687,7 +644,7 @@ class CameraOffPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return ColoredBox(
-      color: const Color(0xFF0B0F0D),
+      color: Lume.night,
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 80, 32, 160),
@@ -703,9 +660,9 @@ class CameraOffPanel extends StatelessWidget {
                     color: scheme.surfaceContainerHigh,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.photo_library_outlined,
-                    color: scheme.primary,
+                    color: Colors.white,
                     size: 30,
                   ),
                 ),
@@ -718,24 +675,18 @@ class CameraOffPanel extends StatelessWidget {
                   color: Colors.white,
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
                 ),
               ),
               const SizedBox(height: 10),
               const Text(
                 'The camera is off, but Nomeo can name what’s in any photo from your gallery.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 16,
-                  height: 1.4,
-                ),
+                style: TextStyle(color: Lume.dim, fontSize: 16, height: 1.4),
               ),
               const SizedBox(height: 28),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
-                  textStyle: _buttonText.copyWith(fontSize: 16),
                 ),
                 onPressed: onPickPhoto,
                 icon: const Icon(Icons.photo_library_outlined),

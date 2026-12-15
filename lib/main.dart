@@ -7,9 +7,11 @@ import 'engine/mirage_engine.dart';
 import 'onboarding/onboarding.dart';
 import 'settings.dart';
 import 'ui/camera_screen.dart';
+import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  Lume.registerFontLicence();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // The system photo picker needs no storage permission.
   final picker = ImagePickerPlatform.instance;
@@ -63,11 +65,7 @@ class _NomeoAppState extends State<NomeoApp> {
     return MaterialApp(
       title: 'Nomeo',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        colorSchemeSeed: const Color(0xFF10B981),
-        useMaterial3: true,
-      ),
+      theme: Lume.theme(),
       home: _onboarding
           ? Onboarding(
               settings: widget.settings,
