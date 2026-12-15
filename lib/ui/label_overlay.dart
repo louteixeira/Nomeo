@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../engine/anchor.dart';
 import '../engine/mirage_result.dart';
+import 'theme.dart';
 
 /// Maps normalised image coordinates onto a widget showing that image with
 /// BoxFit.cover (centred, cropped on the long side), then through [zoom]
@@ -29,7 +30,8 @@ class CoverMapping {
   Rect rect(Rect n) => Rect.fromPoints(point(n.topLeft), point(n.bottomRight));
 }
 
-/// Word stickers on top of the camera image, plus the selected outline.
+/// Word stickers on top of the camera image, each over a ring on its object;
+/// the selected object stays lit while the rest of the photo dims.
 /// Names are shown exactly as Mirage returned them.
 class LabelOverlay extends StatelessWidget {
   const LabelOverlay({
@@ -59,7 +61,7 @@ class LabelOverlay extends StatelessWidget {
   /// card); ones the zoom pushes outside it hide.
   final Rect? stickerArea;
 
-  /// Indexes into [labels] of words already in the deck; they get a tick.
+  /// Indexes into [labels] of words already in the deck; they get a dot.
   final Set<int> saved;
 
   /// Briefly true after a scan: outlines every labelled object, then fades.
@@ -114,24 +116,37 @@ class LabelOverlay extends StatelessWidget {
   Widget _positioned(CoverMapping map, int i, Offset anchor, Size view) {
     final c = map.point(anchor);
     const pad = 48.0;
+    final selected = i == this.selected;
+    // The ring marks the spot on the object; the sticker sits just above it.
     return Positioned(
       key: ValueKey(i),
       left: c.dx.clamp(pad, view.width - pad),
       top: c.dy.clamp(pad, view.height - pad),
       child: FractionalTranslation(
-        translation: const Offset(-0.5, -0.5),
-        child: WordSticker(
-          key: i == target ? targetKey : null,
-          name: labels[i].name,
-          selected: i == selected,
-          saved: saved.contains(i),
-          onTap: () => onTap(i),
+        translation: const Offset(-0.5, -1),
+        child: Transform.translate(
+          offset: const Offset(0, _AnchorRing.size / 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              WordSticker(
+                key: i == target ? targetKey : null,
+                name: labels[i].name,
+                selected: selected,
+                saved: saved.contains(i),
+                onTap: () => onTap(i),
+              ),
+              const SizedBox(height: 4),
+              _AnchorRing(selected: selected),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// A word on dark glass. A saved word gets a daylight dot before it.
 class WordSticker extends StatelessWidget {
   const WordSticker({
     super.key,
@@ -143,89 +158,102 @@ class WordSticker extends StatelessWidget {
 
   final String name;
 
-  /// Shows a small tick: the word is in the deck.
+  /// Shows a daylight dot: the word is in the deck.
   final bool saved;
 
+  /// The selected object is marked by its ring (see LabelOverlay), not here.
   final bool selected;
   final VoidCallback onTap;
 
+  static const text = TextStyle(
+    color: Colors.white,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.15,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final text = Text(
-      name,
-      style: const TextStyle(
-        color: Color(0xFF111827),
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
-        height: 1.1,
-      ),
-    );
-    final pill = AnimatedScale(
-      duration: const Duration(milliseconds: 150),
-      scale: selected ? 1.12 : 1,
+    return Glass(
       child: Material(
-        color: Colors.white,
-        elevation: selected ? 8 : 3,
-        shadowColor: Colors.black54,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected ? accent : Colors.transparent,
-            width: 2.5,
-          ),
-        ),
+        type: MaterialType.transparency,
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            child: text,
-          ),
-        ),
-      ),
-    );
-    // The tick sits on the corner, outside the pill's layout.
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        pill,
-        Positioned(
-          right: -6,
-          top: -6,
-          child: IgnorePointer(
-            child: AnimatedScale(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutBack,
-              scale: saved ? 1 : 0,
-              child: _Tick(color: accent),
+            padding: EdgeInsets.fromLTRB(saved ? 10 : 12, 6, 12, 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (saved) ...[const SavedDot(), const SizedBox(width: 7)],
+                Text(name, style: text),
+              ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
 
-/// The saved mark on a sticker's corner.
-class _Tick extends StatelessWidget {
-  const _Tick({required this.color});
+/// The spot on the object: a small white ring, or a daylight one that
+/// closes in on the selected object.
+class _AnchorRing extends StatelessWidget {
+  const _AnchorRing({required this.selected});
 
-  final Color color;
+  final bool selected;
+
+  static const size = 12.0;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
-        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 3)],
+    return IgnorePointer(
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey(selected),
+        tween: Tween(begin: selected ? 18 : 4, end: selected ? 6 : 4),
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOutCubic,
+        builder: (context, r, _) => CustomPaint(
+          size: const Size.square(size),
+          painter: _RingPainter(radius: r, selected: selected),
+        ),
       ),
-      child: const Icon(Icons.check, size: 12, color: Colors.white),
     );
   }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.radius, required this.selected});
+
+  final double radius;
+  final bool selected;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    // A soft dark edge keeps it visible on white things.
+    canvas.drawCircle(
+      c,
+      radius,
+      Paint()
+        ..color = Colors.black38
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
+    );
+    canvas.drawCircle(
+      c,
+      radius,
+      Paint()
+        ..color = selected ? Lume.daylight : Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = selected ? 2.5 : 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.radius != radius || old.selected != selected;
 }
 
 Path _areaPath(MirageObject o, CoverMapping map) {
@@ -237,28 +265,25 @@ Path _areaPath(MirageObject o, CoverMapping map) {
         RRect.fromRectAndRadius(map.rect(o.box), const Radius.circular(12)));
 }
 
-/// Every labelled object's outline, each in its own colour.
+/// Every labelled object's outline, in white.
 class _AllAreasPainter extends CustomPainter {
   _AllAreasPainter({required this.labels, required this.map});
 
   final List<MirageObject> labels;
   final CoverMapping map;
 
-  static const _palette = [
-    Color(0xFF22D3EE), Color(0xFFF472B6), Color(0xFFA3E635), Color(0xFFFBBF24),
-    Color(0xFF818CF8), Color(0xFFFB923C), Color(0xFF34D399), Color(0xFFE879F9),
-  ];
-
   @override
   void paint(Canvas canvas, Size size) {
-    for (var i = 0; i < labels.length; i++) {
-      final color = _palette[i % _palette.length];
-      final path = _areaPath(labels[i], map);
-      canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.18));
+    for (final label in labels) {
+      final path = _areaPath(label, map);
+      canvas.drawPath(
+        path,
+        Paint()..color = Colors.white.withValues(alpha: 0.12),
+      );
       canvas.drawPath(
         path,
         Paint()
-          ..color = color
+          ..color = Colors.white
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5
           ..strokeJoin = StrokeJoin.round,
@@ -273,8 +298,8 @@ class _AllAreasPainter extends CustomPainter {
       old.map.zoom != map.zoom;
 }
 
-/// The tapped object: everything else is dimmed, so the area shows on any
-/// background (a white outline alone vanished on white objects and walls).
+/// The tapped object stays lit; everything around it is dimmed, so it shows
+/// on any background (a white outline alone vanished on white walls).
 class _SpotlightPainter extends CustomPainter {
   _SpotlightPainter({required this.label, required this.map});
 
@@ -283,26 +308,12 @@ class _SpotlightPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = _areaPath(label, map);
     final outside = Path.combine(
-        PathOperation.difference, Path()..addRect(Offset.zero & size), path);
-    canvas.drawPath(outside, Paint()..color = Colors.black.withValues(alpha: 0.5));
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Colors.black54
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..strokeJoin = StrokeJoin.round,
+      PathOperation.difference,
+      Path()..addRect(Offset.zero & size),
+      _areaPath(label, map),
     );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeJoin = StrokeJoin.round,
-    );
+    canvas.drawPath(outside, Paint()..color = Lume.dimPhoto);
   }
 
   @override

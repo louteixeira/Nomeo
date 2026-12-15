@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../languages.dart';
 import '../speech.dart';
 import '../words/word_store.dart';
+import 'theme.dart';
 
 /// Saved words in one language, as a grid of cut-outs. Icons only: the
 /// only text is the target-language words themselves.
@@ -37,7 +38,8 @@ class _WordsScreenState extends State<WordsScreen> {
     final cards = widget.store.cards(widget.language.code);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.language.name),
+        title: Text(widget.language.name,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -53,10 +55,10 @@ class _WordsScreenState extends State<WordsScreen> {
           : GridView.builder(
               padding: const EdgeInsets.all(12),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 140,
-                mainAxisSpacing: 12,
+                maxCrossAxisExtent: 200,
+                mainAxisSpacing: 8,
                 crossAxisSpacing: 12,
-                childAspectRatio: 0.8,
+                childAspectRatio: 0.92,
               ),
               itemCount: cards.length,
               itemBuilder: (_, i) => _Tile(
@@ -69,6 +71,7 @@ class _WordsScreenState extends State<WordsScreen> {
   }
 }
 
+/// A saved word: its cut-out floating on black, the word under it.
 class _Tile extends StatelessWidget {
   const _Tile({required this.card, required this.store, required this.onTap});
 
@@ -78,32 +81,34 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: _Picture(store: store, card: card, index: 0),
-              ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Lume.radius),
+      child: Column(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: _Picture(store: store, card: card, index: 0),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(
                 card.name,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -176,6 +181,10 @@ class _WordScreenState extends State<WordScreen> {
             onPressed: () => Navigator.pop(context, false),
           ),
           IconButton.filled(
+            style: IconButton.styleFrom(
+              backgroundColor: Lume.raised,
+              foregroundColor: Colors.white,
+            ),
             tooltip: 'Delete',
             icon: const Icon(Icons.delete_outline),
             onPressed: () => Navigator.pop(context, true),
@@ -240,13 +249,14 @@ class _WordScreenState extends State<WordScreen> {
                       margin: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: i == _page ? scheme.primary : scheme.outline,
+                        color: i == _page ? Colors.white : scheme.outline,
                       ),
                     ),
                 ],
               ),
             const SizedBox(height: 16),
-            Text(card.name, style: Theme.of(context).textTheme.displaySmall),
+            Text(card.name,
+                style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700)),
             if (details.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
@@ -256,13 +266,24 @@ class _WordScreenState extends State<WordScreen> {
                   runSpacing: 6,
                   children: [
                     for (final d in details)
-                      Chip(label: Text(d), visualDensity: VisualDensity.compact),
+                      Chip(
+                        label: Text(d),
+                        visualDensity: VisualDensity.compact,
+                        backgroundColor: Lume.raised,
+                        side: BorderSide.none,
+                        shape: const StadiumBorder(),
+                        labelStyle: const TextStyle(color: Lume.dim),
+                      ),
                   ],
                 ),
               ),
             const SizedBox(height: 24),
             IconButton.filled(
               iconSize: 32,
+              style: IconButton.styleFrom(
+                backgroundColor: Lume.raised,
+                foregroundColor: Colors.white,
+              ),
               tooltip: 'Say it',
               icon: const Icon(Icons.volume_up),
               onPressed: () => widget.speech.say(card.name, widget.language),

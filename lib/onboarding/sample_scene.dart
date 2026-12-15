@@ -22,15 +22,15 @@ List<MirageObject> sampleObjects(String language) {
   ];
 }
 
-/// Cat, sofa, cushion, paw, tail.
+/// Cat, sofa, cushion, paw, tail: bare nouns, no articles.
 const _names = {
-  'de': ['die Katze', 'das Sofa', 'das Kissen', 'die Pfote', 'der Schwanz'],
-  'fr': ['le chat', 'le canapé', 'le coussin', 'la patte', 'la queue'],
-  'es': ['el gato', 'el sofá', 'el cojín', 'la pata', 'la cola'],
-  'it': ['il gatto', 'il divano', 'il cuscino', 'la zampa', 'la coda'],
-  'nl': ['de kat', 'de bank', 'het kussen', 'de poot', 'de staart'],
+  'de': ['Katze', 'Sofa', 'Kissen', 'Pfote', 'Schwanz'],
+  'fr': ['chat', 'canapé', 'coussin', 'patte', 'queue'],
+  'es': ['gato', 'sofá', 'cojín', 'pata', 'cola'],
+  'it': ['gatto', 'divano', 'cuscino', 'zampa', 'coda'],
+  'nl': ['kat', 'bank', 'kussen', 'poot', 'staart'],
   'pl': ['kot', 'kanapa', 'poduszka', 'łapa', 'ogon'],
-  'en': ['the cat', 'the sofa', 'the cushion', 'the paw', 'the tail'],
+  'en': ['cat', 'sofa', 'cushion', 'paw', 'tail'],
 };
 
 /// Outlines in [sampleFrame] pixels, as flat x, y lists.

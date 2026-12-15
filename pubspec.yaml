@@ -30,3 +30,9 @@ flutter:
   assets:
     - assets/mirage.cact
     - assets/onboarding/
+    - assets/fonts/OFL.txt
+  fonts:
+    # Atkinson Hyperlegible Next, variable weight (SIL OFL 1.1, see OFL.txt).
+    - family: Atkinson Hyperlegible Next
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegibleNext.ttf
