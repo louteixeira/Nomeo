@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/anchor.dart';
@@ -13,7 +15,10 @@ class CoverMapping {
         ? view.width / image.width
         : view.height / image.height;
     shown = Size(image.width * scale, image.height * scale);
-    offset = Offset((view.width - shown.width) / 2, (view.height - shown.height) / 2);
+    offset = Offset(
+      (view.width - shown.width) / 2,
+      (view.height - shown.height) / 2,
+    );
   }
 
   final Size view;
@@ -28,6 +33,72 @@ class CoverMapping {
   }
 
   Rect rect(Rect n) => Rect.fromPoints(point(n.topLeft), point(n.bottomRight));
+
+  /// The inverse of [point]: where on the image a screen point falls.
+  Offset normal(Offset p) {
+    final z = zoom;
+    if (z != null) p = MatrixUtils.transformPoint(Matrix4.inverted(z), p);
+    return Offset(
+      (p.dx - offset.dx) / shown.width,
+      (p.dy - offset.dy) / shown.height,
+    );
+  }
+}
+
+/// Where one sticker sits: its pill, and the ring on its object below it.
+class StickerPlace {
+  const StickerPlace(this.pill, this.ring);
+
+  final Rect pill;
+  final Offset ring;
+
+  static const ringSize = 12.0, gap = 4.0;
+
+  /// Pill and ring together.
+  Rect get bounds =>
+      pill.expandToInclude(Rect.fromCircle(center: ring, radius: ringSize / 2));
+
+  /// Where a tap picks this sticker: [bounds] plus 8 dp, at least 48×48.
+  Rect get target {
+    final r = bounds.inflate(8);
+    return Rect.fromCenter(
+      center: r.center,
+      width: math.max(r.width, 48),
+      height: math.max(r.height, 48),
+    );
+  }
+}
+
+/// Places a [pill]-sized sticker over the ring at [anchor], keeping both
+/// inside [area] (the space the top and bottom bars leave free). An anchor
+/// under a bar moves its ring to the area's edge, nearest the object.
+StickerPlace placeSticker(Offset anchor, Size pill, Rect area) {
+  double clamp(double v, double lo, double hi) =>
+      hi < lo ? (lo + hi) / 2 : v.clamp(lo, hi);
+  const r = StickerPlace.ringSize / 2;
+  final ring = Offset(
+    clamp(anchor.dx, area.left + r, area.right - r),
+    clamp(
+      anchor.dy,
+      area.top + pill.height + StickerPlace.gap + 2 * r,
+      area.bottom - r,
+    ),
+  );
+  final cx = clamp(
+    ring.dx,
+    area.left + pill.width / 2,
+    area.right - pill.width / 2,
+  );
+  final bottom = ring.dy - r - StickerPlace.gap;
+  return StickerPlace(
+    Rect.fromLTRB(
+      cx - pill.width / 2,
+      bottom - pill.height,
+      cx + pill.width / 2,
+      bottom,
+    ),
+    ring,
+  );
 }
 
 /// Word stickers on top of the camera image, each over a ring on its object;
@@ -44,6 +115,7 @@ class LabelOverlay extends StatelessWidget {
     this.showAllAreas = false,
     this.zoom,
     this.stickerArea,
+    this.onMiss,
     this.target,
     this.targetKey,
   });
@@ -57,9 +129,13 @@ class LabelOverlay extends StatelessWidget {
   /// Stickers follow it but keep their size.
   final Matrix4? zoom;
 
-  /// Where stickers may show while zoomed (between the top bar and the word
-  /// card); ones the zoom pushes outside it hide.
+  /// The free space between the bars, where stickers and their rings stay
+  /// (defaults to below the status bar). While zoomed, stickers whose
+  /// object the zoom pushes outside it hide.
   final Rect? stickerArea;
+
+  /// A tap that hit no sticker and no object.
+  final VoidCallback? onMiss;
 
   /// Indexes into [labels] of words already in the deck; they get a dot.
   final Set<int> saved;
@@ -71,78 +147,142 @@ class LabelOverlay extends StatelessWidget {
 
   /// Index into [labels] of the tapped sticker, if any.
   final int? selected;
+
+  /// A tap picked this object: on or near its sticker (the nearest one
+  /// wins), else inside its outline (the smallest one wins).
   final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final map = CoverMapping(frameSize, constraints.biggest, zoom: zoom);
-      final anchors = stickerAnchors(labels, frameSize);
-      double area(int i) => labels[i].box.width * labels[i].box.height;
-      // Draw small objects last so their stickers sit on top.
-      final ordered = [for (var i = 0; i < labels.length; i++) i]
-        ..sort((a, b) => area(b).compareTo(area(a)));
-      final sel = selected;
-      // The selected sticker goes last, so it sits on top.
-      if (sel != null && ordered.remove(sel)) ordered.add(sel);
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          IgnorePointer(
-            child: AnimatedOpacity(
-              opacity: showAllAreas && sel == null ? 1 : 0,
-              duration: Duration(milliseconds: showAllAreas ? 150 : 700),
-              child: CustomPaint(
-                painter: _AllAreasPainter(labels: labels, map: map),
-              ),
-            ),
-          ),
-          if (sel != null)
-            IgnorePointer(
-              child: CustomPaint(
-                painter: _SpotlightPainter(label: labels[sel], map: map),
-              ),
-            ),
+    final base = DefaultTextStyle.of(context).style.merge(WordSticker.text);
+    final scaler = MediaQuery.textScalerOf(context);
+    final top = MediaQuery.paddingOf(context).top;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        final map = CoverMapping(frameSize, size, zoom: zoom);
+        final area =
+            (stickerArea ?? Rect.fromLTRB(0, top, size.width, size.height))
+                .deflate(4);
+        final anchors = stickerAnchors(labels, frameSize);
+        double areaOf(int i) => labels[i].box.width * labels[i].box.height;
+        // Draw small objects last so their stickers sit on top.
+        final ordered = [for (var i = 0; i < labels.length; i++) i]
+          ..sort((a, b) => areaOf(b).compareTo(areaOf(a)));
+        final sel = selected;
+        // The selected sticker goes last, so it sits on top.
+        if (sel != null && ordered.remove(sel)) ordered.add(sel);
+        final places = <int, StickerPlace>{
           for (final i in ordered)
-            if (zoom == null ||
-                (stickerArea ?? Offset.zero & constraints.biggest)
-                    .contains(map.point(anchors[i])))
-              _positioned(map, i, anchors[i], constraints.biggest),
-        ],
-      );
-    });
+            if (zoom == null || area.contains(map.point(anchors[i])))
+              i: placeSticker(
+                map.point(anchors[i]),
+                WordSticker.measure(
+                  labels[i].name,
+                  saved: saved.contains(i),
+                  style: base,
+                  scaler: scaler,
+                ),
+                area,
+              ),
+        };
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (d) {
+            final i = _hit(d.localPosition, places, map, areaOf);
+            if (i != null) {
+              onTap(i);
+            } else {
+              onMiss?.call();
+            }
+          },
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: showAllAreas && sel == null ? 1 : 0,
+                  duration: Duration(milliseconds: showAllAreas ? 150 : 700),
+                  child: CustomPaint(
+                    painter: _AllAreasPainter(labels: labels, map: map),
+                  ),
+                ),
+              ),
+              if (sel != null)
+                IgnorePointer(
+                  child: CustomPaint(
+                    painter: _SpotlightPainter(label: labels[sel], map: map),
+                  ),
+                ),
+              for (final MapEntry(key: i, value: p) in places.entries)
+                ..._sticker(i, p),
+            ],
+          ),
+        );
+      },
+    );
   }
 
-  Widget _positioned(CoverMapping map, int i, Offset anchor, Size view) {
-    final c = map.point(anchor);
-    const pad = 48.0;
+  /// The sticker whose target holds [p] and whose sticker is nearest (the
+  /// top one on a tie); else the smallest object whose outline holds it.
+  int? _hit(
+    Offset p,
+    Map<int, StickerPlace> places,
+    CoverMapping map,
+    double Function(int) area,
+  ) {
+    int? best;
+    var bestDistance = double.infinity;
+    for (final MapEntry(key: i, value: s) in places.entries.toList().reversed) {
+      if (!s.target.contains(p)) continue;
+      final b = s.bounds;
+      final d =
+          (p - Offset(p.dx.clamp(b.left, b.right), p.dy.clamp(b.top, b.bottom)))
+              .distance;
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = i;
+      }
+    }
+    if (best != null) return best;
+    final n = map.normal(p);
+    for (var i = 0; i < labels.length; i++) {
+      if (objectContains(labels[i], n, frameSize) &&
+          (best == null || area(i) < area(best))) {
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  /// The ring on the object and the pill above it. Taps go to the overlay.
+  List<Widget> _sticker(int i, StickerPlace p) {
     final selected = i == this.selected;
-    // The ring marks the spot on the object; the sticker sits just above it.
-    return Positioned(
-      key: ValueKey(i),
-      left: c.dx.clamp(pad, view.width - pad),
-      top: c.dy.clamp(pad, view.height - pad),
-      child: FractionalTranslation(
-        translation: const Offset(-0.5, -1),
-        child: Transform.translate(
-          offset: const Offset(0, _AnchorRing.size / 2),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              WordSticker(
-                key: i == target ? targetKey : null,
-                name: labels[i].name,
-                selected: selected,
-                saved: saved.contains(i),
-                onTap: () => onTap(i),
-              ),
-              const SizedBox(height: 4),
-              _AnchorRing(selected: selected),
-            ],
+    return [
+      Positioned(
+        key: ValueKey('ring$i'),
+        left: p.ring.dx - StickerPlace.ringSize / 2,
+        top: p.ring.dy - StickerPlace.ringSize / 2,
+        child: _AnchorRing(selected: selected),
+      ),
+      Positioned(
+        key: ValueKey(i),
+        left: p.pill.center.dx,
+        top: p.pill.bottom,
+        child: FractionalTranslation(
+          translation: const Offset(-0.5, -1),
+          child: IgnorePointer(
+            child: WordSticker(
+              key: i == target ? targetKey : null,
+              name: labels[i].name,
+              selected: selected,
+              saved: saved.contains(i),
+              onTap: () => onTap(i),
+            ),
           ),
         ),
       ),
-    );
+    ];
   }
 }
 
@@ -171,6 +311,23 @@ class WordSticker extends StatelessWidget {
     fontWeight: FontWeight.w600,
     height: 1.15,
   );
+
+  /// The sticker's size: its padding around [name], plus the saved dot.
+  static Size measure(
+    String name, {
+    required bool saved,
+    required TextStyle style,
+    required TextScaler scaler,
+  }) {
+    final t = TextPainter(
+      text: TextSpan(text: name, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final size = Size(t.width + 24 + (saved ? 12 : 0), t.height + 13);
+    t.dispose();
+    return size;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -203,7 +360,7 @@ class _AnchorRing extends StatelessWidget {
 
   final bool selected;
 
-  static const size = 12.0;
+  static const size = StickerPlace.ringSize;
 
   @override
   Widget build(BuildContext context) {
@@ -260,9 +417,9 @@ Path _areaPath(MirageObject o, CoverMapping map) {
   if (o.outline.length >= 3) {
     return Path()..addPolygon(o.outline.map(map.point).toList(), true);
   }
-  return Path()
-    ..addRRect(
-        RRect.fromRectAndRadius(map.rect(o.box), const Radius.circular(12)));
+  return Path()..addRRect(
+    RRect.fromRectAndRadius(map.rect(o.box), const Radius.circular(12)),
+  );
 }
 
 /// Every labelled object's outline, in white.

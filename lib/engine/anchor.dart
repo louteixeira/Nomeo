@@ -71,6 +71,11 @@ List<Offset> _shape(MirageObject o, Size frame) {
   return [for (final p in pts) Offset(p.dx * frame.width, p.dy * frame.height)];
 }
 
+/// Whether [n] (normalised image coordinates) is inside [o]'s outline, or
+/// its box when it has none. [frame] is the image size in pixels.
+bool objectContains(MirageObject o, Offset n, Size frame) =>
+    _inside(_shape(o, frame), Offset(n.dx * frame.width, n.dy * frame.height));
+
 bool _inside(List<Offset> poly, Offset p) {
   var inside = false;
   for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
