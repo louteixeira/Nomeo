@@ -4,38 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/mirage_engine.dart';
-import '../languages.dart';
-
-Future<Language?> showLanguagePicker(BuildContext context, Language current) {
-  return showModalBottomSheet<Language>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text('Language you are learning',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            ),
-            for (final l in languages)
-              ListTile(
-                leading: CircleAvatar(child: Text(l.code.toUpperCase())),
-                title: Text(l.name),
-                trailing: l == current ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.pop(context, l),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 /// Everything the first test build needs to settle the plan's open
 /// questions: raw engine output, timings, and two switches.
 Future<void> showDebugSheet(
@@ -44,6 +12,7 @@ Future<void> showDebugSheet(
   required String? error,
   required Map<String, Object?> options,
   required ValueChanged<Map<String, Object?>> onOptions,
+  required VoidCallback onReplayOnboarding,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -59,6 +28,7 @@ Future<void> showDebugSheet(
         error: error,
         options: options,
         onOptions: onOptions,
+        onReplayOnboarding: onReplayOnboarding,
       ),
     ),
   );
@@ -71,6 +41,7 @@ class _DebugSheet extends StatefulWidget {
     required this.error,
     required this.options,
     required this.onOptions,
+    required this.onReplayOnboarding,
   });
 
   final ScrollController scroll;
@@ -78,6 +49,9 @@ class _DebugSheet extends StatefulWidget {
   final String? error;
   final Map<String, Object?> options;
   final ValueChanged<Map<String, Object?>> onOptions;
+
+  /// Shows the first-run screens and tips again; saved words stay.
+  final VoidCallback onReplayOnboarding;
 
   @override
   State<_DebugSheet> createState() => _DebugSheetState();
@@ -160,16 +134,30 @@ class _DebugSheetState extends State<_DebugSheet> {
           ),
         ]),
         const Divider(height: 32),
-        Row(children: [
-          const Expanded(child: Text('Raw engine output')),
-          TextButton.icon(
-            onPressed: raw.isEmpty
-                ? null
-                : () => Clipboard.setData(ClipboardData(text: raw)),
-            icon: const Icon(Icons.copy, size: 16),
-            label: const Text('Copy'),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              widget.onReplayOnboarding();
+            },
+            icon: const Icon(Icons.replay, size: 18),
+            label: const Text('Replay onboarding'),
           ),
-        ]),
+        ),
+        const Divider(height: 32),
+        Row(
+          children: [
+            const Expanded(child: Text('Raw engine output')),
+            TextButton.icon(
+              onPressed: raw.isEmpty
+                  ? null
+                  : () => Clipboard.setData(ClipboardData(text: raw)),
+              icon: const Icon(Icons.copy, size: 16),
+              label: const Text('Copy'),
+            ),
+          ],
+        ),
         SelectableText(
           raw.isEmpty
               ? '(no scan yet)'

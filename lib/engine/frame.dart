@@ -25,3 +25,21 @@ RgbFrame frameFromJpeg(Uint8List bytes) {
   final rgb = image.getBytes(order: img.ChannelOrder.rgb);
   return RgbFrame(Uint8List.fromList(rgb), image.width, image.height);
 }
+
+/// Turns a picked gallery image (JPEG, PNG, WebP…) into an upright JPEG at
+/// most [maxSide] on its long side, so it takes the camera photo's path:
+/// [frameFromJpeg], cut-outs and saved scenes all expect JPEG.
+Uint8List uprightJpeg(Uint8List bytes, {int maxSide = 1920}) {
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) throw const FormatException('Could not read this image');
+  var image = img.bakeOrientation(decoded);
+  if (image.width > maxSide || image.height > maxSide) {
+    image = image.width >= image.height
+        ? img.copyResize(image, width: maxSide)
+        : img.copyResize(image, height: maxSide);
+  }
+  if (image.numChannels != 3 || image.format != img.Format.uint8) {
+    image = image.convert(format: img.Format.uint8, numChannels: 3);
+  }
+  return img.encodeJpg(image, quality: 92);
+}

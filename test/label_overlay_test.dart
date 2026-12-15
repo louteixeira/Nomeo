@@ -80,4 +80,17 @@ void main() {
     expect(word.right, lessThanOrEqualTo(speaker.left));
     expect(tester.getSize(find.byType(FilledButton)).height, 52);
   });
+
+  test('a landscape gallery photo maps stickers onto a portrait screen', () {
+    // 4:3 landscape, BoxFit.cover on 400×800: scaled to 1066.7×800, centred.
+    final m = CoverMapping(const Size(4000, 3000), const Size(400, 800));
+    final centre = m.point(const Offset(0.5, 0.5));
+    expect(centre.dx, closeTo(200, 1e-9));
+    expect(centre.dy, closeTo(400, 1e-9));
+    final r = m.rect(const Rect.fromLTRB(0.375, 0, 0.625, 1));
+    expect(r.left, closeTo(200 - 1066.67 / 8, 0.01));
+    expect(r.width, closeTo(1066.67 / 4, 0.01));
+    expect(r.top, 0);
+    expect(r.bottom, 800);
+  });
 }

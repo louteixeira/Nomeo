@@ -1,0 +1,47 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nomeo/settings.dart';
+
+void main() {
+  late Directory dir;
+  late File file;
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('settings');
+    file = File('${dir.path}/settings.json');
+  });
+  tearDown(() => dir.delete(recursive: true));
+
+  test(
+    'a fresh install has nothing set and learns the first language',
+    () async {
+      final s = await Settings.load(file);
+      expect((s.onboarded, s.language, s.tipsDone), (false, null, false));
+      expect(s.learning.code, 'de');
+    },
+  );
+
+  test('round-trips through settings.json, leaving no temp file', () async {
+    final s = await Settings.load(file)
+      ..onboarded = true
+      ..language = 'pl'
+      ..tipsDone = true;
+    await s.save();
+    final again = await Settings.load(file);
+    expect(
+      (again.onboarded, again.language, again.tipsDone),
+      (true, 'pl', true),
+    );
+    expect(again.learning.name, 'Polski');
+    expect(dir.listSync().map((f) => f.uri.pathSegments.last), [
+      'settings.json',
+    ]);
+  });
+
+  test('a corrupt file reads as a fresh install', () async {
+    await file.writeAsString('{not json');
+    final s = await Settings.load(file);
+    expect(s.onboarded, false);
+  });
+}
