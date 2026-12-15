@@ -440,6 +440,13 @@ class _CameraScreenState extends State<CameraScreen>
   /// Roughly the word card's height above the bottom inset.
   static const _cardHeight = 230.0;
 
+  /// The top bar's height below the status bar (48 dp buttons, 8 dp padding).
+  static const _topBarHeight = 64.0;
+
+  /// The shutter row's height above the bottom inset: padding, the 76 dp
+  /// shutter, and up to two lines of scan timings.
+  static const _bottomBarHeight = 152.0;
+
   /// Pans and zooms (up to 1.6×) the frozen photo so the selected object
   /// sits centred between the top bar and the word card, never pulling the
   /// photo's edge inside the screen.
@@ -531,7 +538,16 @@ class _CameraScreenState extends State<CameraScreen>
                     onTap: _onStickerTap,
                     showAllAreas: _flashAreas,
                     zoom: zoom.isIdentity() ? null : zoom,
-                    stickerArea: sel == null ? null : view.deflate(10),
+                    // Stickers stay clear of the bars, so taps reach them.
+                    stickerArea: sel == null
+                        ? Rect.fromLTRB(
+                            0,
+                            inset.top + _topBarHeight,
+                            screen.width,
+                            screen.height - inset.bottom - _bottomBarHeight,
+                          )
+                        : view.deflate(10),
+                    onMiss: _closeCard,
                     target: _tipSticker,
                     targetKey: _stickerKey,
                   ),
