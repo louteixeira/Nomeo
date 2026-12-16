@@ -56,7 +56,9 @@ class _OnboardingState extends State<Onboarding> {
       },
       child: Scaffold(
         body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
+          duration: const Duration(milliseconds: 300),
+          transitionBuilder: (child, animation) =>
+              fadeThrough(animation, child),
           child: switch (_page) {
             0 => WelcomePage(
               key: const ValueKey(0),

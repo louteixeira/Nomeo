@@ -33,10 +33,7 @@ bool nothingFound({
   required int stickers,
 }) => frozen && !busy && scanned && stickers == 0;
 
-/// Tip bubbles and cards: a solid dark surface, readable over any photo.
-const _card = Color(0xFF1C1C1C);
-
-/// A dark bubble pointing at [target], with a daylight halo around [halo]
+/// A paper bubble pointing at [target], with a white halo around [halo]
 /// (or [target], unless [haloed] is false). It sits above the target when there is room, else below.
 /// [step] is "Tip 1 of 3"; with [onSkip] the footer offers "Skip tips".
 /// It measures the targets after each frame, so it follows them when the
@@ -117,6 +114,7 @@ class _CoachMarkState extends State<CoachMark> {
               halo,
               widget.circle,
               Colors.white,
+              Theme.of(context).colorScheme.surface,
               tip,
               above,
             ),
@@ -133,8 +131,9 @@ class _CoachMarkState extends State<CoachMark> {
   Widget _bubble() {
     final step = widget.step, sub = widget.sub, onSkip = widget.onSkip;
     final footer = step != null || onSkip != null;
+    final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: _card,
+      color: scheme.surface,
       elevation: 10,
       shadowColor: Colors.black87,
       borderRadius: BorderRadius.circular(Lume.radius),
@@ -146,8 +145,8 @@ class _CoachMarkState extends State<CoachMark> {
           children: [
             Text(
               widget.text,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: scheme.onSurface,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
                 height: 1.25,
@@ -157,8 +156,8 @@ class _CoachMarkState extends State<CoachMark> {
               const SizedBox(height: 4),
               Text(
                 sub,
-                style: const TextStyle(
-                  color: Lume.dim,
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
                   fontSize: 14,
                   height: 1.35,
                 ),
@@ -170,8 +169,8 @@ class _CoachMarkState extends State<CoachMark> {
                   Expanded(
                     child: Text(
                       step ?? '',
-                      style: const TextStyle(
-                        color: Lume.dim,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -180,7 +179,7 @@ class _CoachMarkState extends State<CoachMark> {
                   if (onSkip != null)
                     TextButton(
                       style: TextButton.styleFrom(
-                        foregroundColor: Lume.dim,
+                        foregroundColor: scheme.onSurfaceVariant,
                         textStyle: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -229,11 +228,18 @@ class _BubbleLayout extends SingleChildLayoutDelegate {
 
 /// The halo around the highlighted control, and the bubble's arrow.
 class _HaloPainter extends CustomPainter {
-  _HaloPainter(this.target, this.circle, this.color, this.tip, this.above);
+  _HaloPainter(
+    this.target,
+    this.circle,
+    this.color,
+    this.bubble,
+    this.tip,
+    this.above,
+  );
 
   final Rect? target;
   final bool circle;
-  final Color color;
+  final Color color, bubble;
   final Offset tip;
   final bool above;
 
@@ -281,13 +287,16 @@ class _HaloPainter extends CustomPainter {
         ..lineTo(x + 11, base)
         ..lineTo(x, tip.dy)
         ..close(),
-      Paint()..color = _card,
+      Paint()..color = bubble,
     );
   }
 
   @override
   bool shouldRepaint(_HaloPainter old) =>
-      old.target != target || old.tip != tip || old.above != above;
+      old.target != target ||
+      old.tip != tip ||
+      old.above != above ||
+      old.bubble != bubble;
 }
 
 /// After a scan with nothing in it: advice, and a sample photo to try.
@@ -298,8 +307,9 @@ class NothingFoundCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: _card,
+      color: scheme.surface,
       elevation: 10,
       shadowColor: Colors.black87,
       borderRadius: BorderRadius.circular(Lume.radius),
@@ -309,18 +319,22 @@ class NothingFoundCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Nothing to name here',
               style: TextStyle(
-                color: Colors.white,
+                color: scheme.onSurface,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Try a single object up close, like a cup or a plant, then tap the shutter again.',
-              style: TextStyle(color: Lume.dim, fontSize: 15, height: 1.4),
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                fontSize: 15,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 14),
             OutlinedButton.icon(
@@ -362,7 +376,7 @@ class FirstWordCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final picture = this.picture;
     return Material(
-      color: _card,
+      color: scheme.surface,
       elevation: 10,
       shadowColor: Colors.black,
       borderRadius: BorderRadius.circular(Lume.radius),
@@ -404,8 +418,8 @@ class FirstWordCard extends StatelessWidget {
                 children: [
                   Text(
                     'Your first word!',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.2,
@@ -417,16 +431,16 @@ class FirstWordCard extends StatelessWidget {
                       children: [
                         TextSpan(
                           text: word,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: scheme.onSurface,
                           ),
                         ),
                         const TextSpan(text: '  ·  saved to My words'),
                       ],
                     ),
-                    style: const TextStyle(
-                      color: Lume.dim,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
                       fontSize: 16,
                       height: 1.3,
                     ),
@@ -437,7 +451,7 @@ class FirstWordCard extends StatelessWidget {
             IconButton(
               tooltip: 'Close',
               visualDensity: VisualDensity.compact,
-              color: Lume.dim,
+              color: scheme.onSurfaceVariant,
               onPressed: onClose,
               icon: const Icon(Icons.close, size: 20),
             ),

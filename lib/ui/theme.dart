@@ -5,8 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Monochrome: ink on paper. The photo is the only colour on screen; the
-/// app around it is black and white. (Prototype on design/monochrome; the
-/// class keeps the name Lume so call sites stay put.)
+/// app around it is black and white, except for one yellow mark ([accent]).
 abstract final class Lume {
   /// Paper: every light surface (pages, the word card, dialogs).
   static const paper = Color(0xFFF7F6F2);
@@ -20,12 +19,14 @@ abstract final class Lume {
   /// Hairlines on paper: borders of rows, tags and tiles (never text).
   static const line = Color(0xFFDDDBD4);
 
-  /// The mark colour: the wordmark's rings and the saved dot. Ink on paper
-  /// and white on the photo, unless [accent] is on.
-  static Color? accent;
+  /// The one colour: only the wordmark's rings and the saved dot.
+  static const accent = Color(0xFFFFD84D);
 
-  /// "Accent" variant: the one place colour may appear.
-  static const daylight = Color(0xFFFFD84D);
+  /// A muted error tone on paper (5.9:1), for the rare message that failed.
+  static const error = Color(0xFFA3362B);
+
+  /// The same on the dark camera (5.6:1 on black glass).
+  static const errorOnDark = Color(0xFFFF9C8F);
 
   /// Sticker and control glass over the photo: black 60 %, so white text
   /// stays 6.4:1 even on the white wall.
@@ -50,10 +51,6 @@ abstract final class Lume {
 
   static const font = 'Atkinson Hyperlegible Next';
 
-  /// The mark on paper ([ink]) or over the photo (white).
-  static Color mark({bool onPhoto = false}) =>
-      accent ?? (onPhoto ? Colors.white : ink);
-
   static ThemeData theme() {
     const scheme = ColorScheme.light(
       primary: ink,
@@ -70,7 +67,7 @@ abstract final class Lume {
       surfaceContainerHighest: Color(0xFFECEAE4),
       outline: Color(0xFFB9B7B0),
       outlineVariant: line,
-      error: ink,
+      error: error,
     );
     final big = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
@@ -127,6 +124,13 @@ abstract final class Lume {
         textColor: ink,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: ink),
+      // One transition for every route (and the onboarding pages).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeThroughPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeThroughPageTransitionsBuilder(),
+        },
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: paper,
         surfaceTintColor: Colors.transparent,
@@ -145,6 +149,37 @@ abstract final class Lume {
       ], await rootBundle.loadString('assets/fonts/OFL.txt'));
     });
   }
+}
+
+/// The app's one page transition: [child] fades in while it settles from
+/// 96 %. Run in reverse it takes [child] out (as in an AnimatedSwitcher).
+Widget fadeThrough(Animation<double> animation, Widget child) {
+  final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+  return FadeTransition(
+    opacity: curved,
+    child: ScaleTransition(
+      scale: Tween(begin: 0.96, end: 1.0).animate(curved),
+      child: child,
+    ),
+  );
+}
+
+/// [fadeThrough] for routes: the new page fades in over the old one, so
+/// going from the dark camera to a paper page never flashes.
+class FadeThroughPageTransitionsBuilder extends PageTransitionsBuilder {
+  const FadeThroughPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 300);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => fadeThrough(animation, child);
 }
 
 /// Frosted dark glass behind [child], clipped to [shape].
@@ -203,7 +238,7 @@ class GlassIconButton extends StatelessWidget {
   }
 }
 
-/// A filled dot: the word is saved. Ink on paper, white on the photo.
+/// A filled yellow dot: the word is saved.
 class SavedDot extends StatelessWidget {
   const SavedDot({super.key, this.size = 7, this.color});
 
@@ -215,7 +250,7 @@ class SavedDot extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: color ?? Lume.mark(),
+      color: color ?? Lume.accent,
       shape: BoxShape.circle,
     ),
   );
@@ -234,7 +269,7 @@ class DueRing extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(color: color ?? Lume.mark(), width: size * 0.2),
+      border: Border.all(color: color ?? Lume.accent, width: size * 0.2),
     ),
   );
 }
@@ -242,13 +277,18 @@ class DueRing extends StatelessWidget {
 /// "nomeo" with both o's drawn as focus rings: a ring around a dot, the
 /// same mark the app puts on objects in the photo.
 class Wordmark extends StatelessWidget {
-  const Wordmark({super.key, this.size = 26, this.color = Lume.ink, this.ring});
+  const Wordmark({
+    super.key,
+    this.size = 26,
+    this.color = Lume.ink,
+    this.ring = Lume.accent,
+  });
 
   final double size;
   final Color color;
 
-  /// The rings' colour; defaults to [color] (or the accent when it's on).
-  final Color? ring;
+  /// The rings' colour: the yellow accent unless set.
+  final Color ring;
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +300,7 @@ class Wordmark extends StatelessWidget {
       height: 1,
       letterSpacing: 0.2,
     );
-    final r = ring ?? Lume.accent ?? color;
+    final r = ring;
     Widget o() => Container(
       width: size * 0.62,
       height: size * 0.62,

@@ -286,7 +286,7 @@ class LabelOverlay extends StatelessWidget {
   }
 }
 
-/// A word on dark glass. A saved word gets a daylight dot before it.
+/// A word on dark glass. A saved word gets a yellow dot before it.
 class WordSticker extends StatelessWidget {
   const WordSticker({
     super.key,
@@ -298,7 +298,7 @@ class WordSticker extends StatelessWidget {
 
   final String name;
 
-  /// Shows a daylight dot: the word is in the deck.
+  /// Shows the yellow saved dot: the word is in the deck.
   final bool saved;
 
   /// The selected object is marked by its ring (see LabelOverlay), not here.
@@ -338,10 +338,7 @@ class WordSticker extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (saved) ...[
-            SavedDot(color: Lume.accent ?? fg),
-            const SizedBox(width: 7),
-          ],
+          if (saved) ...[const SavedDot(), const SizedBox(width: 7)],
           Text(name, style: text.copyWith(color: fg)),
         ],
       ),
@@ -368,7 +365,7 @@ class WordSticker extends StatelessWidget {
   }
 }
 
-/// The spot on the object: a small white ring, or a daylight one that
+/// The spot on the object: a small white ring, or one that
 /// closes in on the selected object.
 class _AnchorRing extends StatelessWidget {
   const _AnchorRing({required this.selected});

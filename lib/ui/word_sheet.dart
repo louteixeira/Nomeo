@@ -17,11 +17,7 @@ class WordSheet extends StatefulWidget {
     this.details = const [],
     this.saveKey,
     this.measureKey,
-    this.dark = false,
   });
-
-  /// Prototype: the card in ink instead of paper (design/monochrome).
-  final bool dark;
 
   /// Put on the save button and the card, so a tip can point at them.
   final GlobalKey? saveKey, measureKey;
@@ -62,10 +58,7 @@ class _WordSheetState extends State<WordSheet> {
   @override
   Widget build(BuildContext context) {
     final translation = widget.translation;
-    final dark = widget.dark;
-    final fg = dark ? Colors.white : Lume.ink;
-    final muted = dark ? Lume.dim : Lume.graphite;
-    final line = dark ? Colors.white24 : Lume.line;
+    const fg = Lume.ink, muted = Lume.graphite, line = Lume.line;
     return GestureDetector(
       onVerticalDragUpdate: (d) =>
           setState(() => _drag = (_drag + d.delta.dy).clamp(0, 400)),
@@ -76,7 +69,7 @@ class _WordSheetState extends State<WordSheet> {
         transform: Matrix4.translationValues(0, _drag, 0),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: dark ? const Color(0xFF161616) : Lume.paper,
+            color: Lume.paper,
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(Lume.sheetRadius),
             ),
@@ -87,7 +80,7 @@ class _WordSheetState extends State<WordSheet> {
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,7 +164,6 @@ class _WordSheetState extends State<WordSheet> {
                     key: widget.saveKey,
                     padding: EdgeInsets.zero,
                     child: _SaveButton(
-                      dark: dark,
                       saved: widget.saved,
                       onPressed: widget.onSave,
                     ),
@@ -215,39 +207,24 @@ class _Tag extends StatelessWidget {
 /// (outlined) "Saved to My words". Saving again only adds this photo's
 /// picture (up to the limit).
 class _SaveButton extends StatelessWidget {
-  const _SaveButton({
-    required this.saved,
-    required this.onPressed,
-    this.dark = false,
-  });
+  const _SaveButton({required this.saved, required this.onPressed});
 
-  final bool saved, dark;
+  final bool saved;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : Lume.ink;
     const size = Size.fromHeight(52);
     if (saved) {
       return OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          minimumSize: size,
-          foregroundColor: fg,
-          side: BorderSide(color: fg, width: 1.5),
-        ),
+        style: OutlinedButton.styleFrom(minimumSize: size),
         onPressed: onPressed,
-        icon: SavedDot(size: 10, color: Lume.accent ?? fg),
+        icon: const SavedDot(size: 10),
         label: const Text('Saved to My words'),
       );
     }
     return FilledButton.icon(
-      style: dark
-          ? FilledButton.styleFrom(
-              minimumSize: size,
-              backgroundColor: Lume.paper,
-              foregroundColor: Lume.ink,
-            )
-          : FilledButton.styleFrom(minimumSize: size),
+      style: FilledButton.styleFrom(minimumSize: size),
       onPressed: onPressed,
       icon: const Icon(Icons.bookmark_add_outlined, size: 22),
       label: const Text('Save word'),

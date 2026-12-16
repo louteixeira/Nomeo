@@ -730,7 +730,7 @@ class _CameraScreenState extends State<CameraScreen>
           const Spacer(),
           Badge(
             isLabelVisible: _wordsBadge,
-            label: Text('${_store?.length ?? 0}'),
+            label: Text('${_store?.cards(_language.code).length ?? 0}'),
             offset: const Offset(-2, 2),
             child: GlassIconButton(
               tooltip: 'My words',
@@ -779,8 +779,9 @@ class _CameraScreenState extends State<CameraScreen>
                   _galleryButton(),
                 ],
               ),
-              // The scan timings would distract from the tips.
-              if (_tip == null) ...[
+              // The scan timings would distract from the tips; release
+              // builds show only errors there.
+              if (_tip == null && (!kReleaseMode || _hasError)) ...[
                 const SizedBox(height: 12),
                 _debugLine(),
               ] else
@@ -884,7 +885,10 @@ class _CameraScreenState extends State<CameraScreen>
     );
   }
 
-  /// "scan 143 ms (frame 12 + Mirage 131) · 6 objects".
+  bool get _hasError => (_scanError ?? _engineError ?? _cameraError) != null;
+
+  /// "scan 143 ms (frame 12 + Mirage 131) · 6 objects", or the error.
+  /// Tapping it opens the debug sheet.
   Widget _debugLine() {
     final error = _scanError ?? _engineError ?? _cameraError;
     final r = _last;
@@ -916,7 +920,7 @@ class _CameraScreenState extends State<CameraScreen>
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
         style: TextStyle(
-          color: error != null ? Colors.redAccent : Colors.white70,
+          color: error != null ? Lume.errorOnDark : Colors.white70,
           fontSize: 12,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
