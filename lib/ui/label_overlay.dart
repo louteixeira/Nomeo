@@ -286,7 +286,7 @@ class LabelOverlay extends StatelessWidget {
   }
 }
 
-/// A word on dark glass. A saved word gets a daylight dot before it.
+/// A word on dark glass. A saved word gets a yellow dot before it.
 class WordSticker extends StatelessWidget {
   const WordSticker({
     super.key,
@@ -298,7 +298,7 @@ class WordSticker extends StatelessWidget {
 
   final String name;
 
-  /// Shows a daylight dot: the word is in the deck.
+  /// Shows the yellow saved dot: the word is in the deck.
   final bool saved;
 
   /// The selected object is marked by its ring (see LabelOverlay), not here.
@@ -331,29 +331,41 @@ class WordSticker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Glass(
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(saved ? 10 : 12, 6, 12, 7),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (saved) ...[const SavedDot(), const SizedBox(width: 7)],
-                Text(name, style: text),
-              ],
-            ),
-          ),
-        ),
+    // Selected: the sticker turns paper, ink text, like the card it opens.
+    final fg = selected ? Lume.ink : Colors.white;
+    final content = Padding(
+      padding: EdgeInsets.fromLTRB(saved ? 10 : 12, 6, 12, 7),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (saved) ...[const SavedDot(), const SizedBox(width: 7)],
+          Text(name, style: text.copyWith(color: fg)),
+        ],
       ),
     );
+    final ink = Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: content,
+      ),
+    );
+    if (selected) {
+      return DecoratedBox(
+        decoration: const ShapeDecoration(
+          color: Lume.paper,
+          shape: StadiumBorder(),
+          shadows: [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2))],
+        ),
+        child: ink,
+      );
+    }
+    return Glass(child: ink);
   }
 }
 
-/// The spot on the object: a small white ring, or a daylight one that
+/// The spot on the object: a small white ring, or one that
 /// closes in on the selected object.
 class _AnchorRing extends StatelessWidget {
   const _AnchorRing({required this.selected});
@@ -402,9 +414,9 @@ class _RingPainter extends CustomPainter {
       c,
       radius,
       Paint()
-        ..color = selected ? Lume.daylight : Colors.white
+        ..color = Colors.white
         ..style = PaintingStyle.stroke
-        ..strokeWidth = selected ? 2.5 : 2,
+        ..strokeWidth = selected ? 3 : 2,
     );
   }
 

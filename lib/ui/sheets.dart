@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/mirage_engine.dart';
+import 'theme.dart';
+
 /// Everything the first test build needs to settle the plan's open
 /// questions: raw engine output, timings, and two switches.
 Future<void> showDebugSheet(
@@ -84,7 +86,10 @@ class _DebugSheetState extends State<_DebugSheet> {
   @override
   Widget build(BuildContext context) {
     final r = widget.last;
-    final mono = const TextStyle(fontFamily: 'monospace', fontSize: 12);
+    const mono = TextStyle(
+      fontSize: 12,
+      fontFeatures: [FontFeature.tabularFigures()],
+    );
     final raw = r?.scan.raw ?? '';
     return ListView(
       controller: widget.scroll,
@@ -93,8 +98,10 @@ class _DebugSheetState extends State<_DebugSheet> {
         Text('Debug', style: Theme.of(context).textTheme.titleLarge),
         if (widget.error != null) ...[
           const SizedBox(height: 8),
-          SelectableText(widget.error!,
-              style: const TextStyle(color: Colors.redAccent)),
+          SelectableText(
+            widget.error!,
+            style: const TextStyle(color: Lume.error),
+          ),
         ],
         if (r != null) ...[
           const SizedBox(height: 8),
