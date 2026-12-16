@@ -835,7 +835,7 @@ class _CameraScreenState extends State<CameraScreen>
               dimension: 76,
               child: CircularProgressIndicator(
                 strokeWidth: 4,
-                color: Theme.of(context).colorScheme.primary,
+                color: Colors.white,
               ),
             ),
         ],
@@ -851,7 +851,7 @@ class _CameraScreenState extends State<CameraScreen>
       inner = const SizedBox(
         width: 28,
         height: 28,
-        child: CircularProgressIndicator(strokeWidth: 3),
+        child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white),
       );
     } else if (off) {
       inner = const Icon(Icons.no_photography_outlined, color: Colors.white38);

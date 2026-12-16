@@ -4,51 +4,73 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lume: light falling on things. Dark glass and white text over the photo,
-/// and one daylight yellow that means "here, now" (the selected object, the
-/// Save button, a saved word).
+/// Monochrome: ink on paper. The photo is the only colour on screen; the
+/// app around it is black and white. (Prototype on design/monochrome; the
+/// class keeps the name Lume so call sites stay put.)
 abstract final class Lume {
-  /// The one accent, and the text that goes on it.
-  static const daylight = Color(0xFFFFD84D), onDaylight = Color(0xFF1A1A1A);
+  /// Paper: every light surface (pages, the word card, dialogs).
+  static const paper = Color(0xFFF7F6F2);
 
-  /// Sticker glass: black 55 %, so white text stays ≥ 4.5:1 on a white wall.
-  static const glass = Color(0x8C000000);
+  /// Ink: text, the primary button, marks on paper. 17:1 on paper.
+  static const ink = Color(0xFF141414);
 
-  /// The word card's glass, and the page background.
-  static const sheet = Color(0xCC121212), night = Color(0xFF0B0B0B);
+  /// Secondary text on paper. 6.1:1.
+  static const graphite = Color(0xFF5E5D58);
 
-  /// Quiet surfaces on [night] (rows, chips, the speaker button).
-  static const raised = Color(0x1FFFFFFF);
+  /// Hairlines on paper: borders of rows, tags and tiles (never text).
+  static const line = Color(0xFFDDDBD4);
 
-  /// Secondary text: white 70 %.
-  static const dim = Color(0xB3FFFFFF);
+  /// The mark colour: the wordmark's rings and the saved dot. Ink on paper
+  /// and white on the photo, unless [accent] is on.
+  static Color? accent;
+
+  /// "Accent" variant: the one place colour may appear.
+  static const daylight = Color(0xFFFFD84D);
+
+  /// Sticker and control glass over the photo: black 60 %, so white text
+  /// stays 6.4:1 even on the white wall.
+  static const glass = Color(0x99000000);
+
+  /// The camera's own background (behind the photo).
+  static const night = Color(0xFF0B0B0B);
+
+  /// Secondary text on the photo or on [night]: white 72 %.
+  static const dim = Color(0xB8FFFFFF);
 
   /// Outside the selected object.
   static const dimPhoto = Color(0x99000000);
 
   static const blur = 12.0;
 
-  /// Sheets and big buttons.
-  static const radius = 20.0;
+  /// Buttons, rows, tiles.
+  static const radius = 14.0;
+
+  /// Sheets and dialogs.
+  static const sheetRadius = 24.0;
 
   static const font = 'Atkinson Hyperlegible Next';
 
+  /// The mark on paper ([ink]) or over the photo (white).
+  static Color mark({bool onPhoto = false}) =>
+      accent ?? (onPhoto ? Colors.white : ink);
+
   static ThemeData theme() {
-    const scheme = ColorScheme.dark(
-      primary: daylight,
-      onPrimary: onDaylight,
-      secondary: Colors.white,
-      onSecondary: onDaylight,
-      secondaryContainer: raised,
-      onSecondaryContainer: Colors.white,
-      tertiary: daylight,
-      surface: night,
-      onSurface: Colors.white,
-      onSurfaceVariant: dim,
-      surfaceContainerHigh: Color(0xFF1C1C1C),
-      surfaceContainerHighest: Color(0xFF262626),
-      outline: Colors.white38,
-      outlineVariant: Colors.white24,
+    const scheme = ColorScheme.light(
+      primary: ink,
+      onPrimary: paper,
+      secondary: ink,
+      onSecondary: paper,
+      secondaryContainer: Color(0xFFECEAE4),
+      onSecondaryContainer: ink,
+      tertiary: ink,
+      surface: paper,
+      onSurface: ink,
+      onSurfaceVariant: graphite,
+      surfaceContainerHigh: paper,
+      surfaceContainerHighest: Color(0xFFECEAE4),
+      outline: Color(0xFFB9B7B0),
+      outlineVariant: line,
+      error: ink,
     );
     final big = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
@@ -57,45 +79,60 @@ abstract final class Lume {
       fontFamily: font,
       fontSize: 17,
       fontWeight: FontWeight.w700,
+      letterSpacing: 0.1,
     );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: font,
-      scaffoldBackgroundColor: night,
+      scaffoldBackgroundColor: paper,
+      splashFactory: InkSparkle.constantTurbulenceSeedSplashFactory,
       appBarTheme: const AppBarTheme(
-        backgroundColor: night,
-        foregroundColor: Colors.white,
+        backgroundColor: paper,
+        foregroundColor: ink,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
       ),
+      // Primary: ink with paper text (paper with ink text on the photo).
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: daylight,
-          foregroundColor: onDaylight,
-          disabledBackgroundColor: raised,
-          disabledForegroundColor: Colors.white38,
+          backgroundColor: ink,
+          foregroundColor: paper,
+          disabledBackgroundColor: const Color(0xFFE4E2DC),
+          disabledForegroundColor: const Color(0xFF8C8A84),
           minimumSize: const Size.fromHeight(56),
           shape: big,
           textStyle: label,
         ),
       ),
+      // Secondary: an ink outline, same size and shape.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          side: const BorderSide(color: Colors.white38),
+          foregroundColor: ink,
+          minimumSize: const Size.fromHeight(56),
+          side: const BorderSide(color: ink, width: 1.5),
           shape: big,
+          textStyle: label,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: Colors.white),
+        style: TextButton.styleFrom(
+          foregroundColor: ink,
+          textStyle: label.copyWith(fontSize: 16),
+        ),
       ),
       badgeTheme: const BadgeThemeData(
-        backgroundColor: daylight,
-        textColor: onDaylight,
+        backgroundColor: Colors.white,
+        textColor: ink,
       ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: ink),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surfaceContainerHigh,
-        shape: big,
+        backgroundColor: paper,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(sheetRadius),
+        ),
       ),
     );
   }
@@ -111,9 +148,6 @@ abstract final class Lume {
 }
 
 /// Frosted dark glass behind [child], clipped to [shape].
-///
-/// If the blur turns out slow on cheap phones, drop the BackdropFilter and
-/// use plain black 60 % instead.
 class Glass extends StatelessWidget {
   const Glass({
     super.key,
@@ -169,28 +203,30 @@ class GlassIconButton extends StatelessWidget {
   }
 }
 
-/// A filled daylight dot: the word is saved.
+/// A filled dot: the word is saved. Ink on paper, white on the photo.
 class SavedDot extends StatelessWidget {
-  const SavedDot({super.key, this.size = 7});
+  const SavedDot({super.key, this.size = 7, this.color});
 
   final double size;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    decoration: const BoxDecoration(
-      color: Lume.daylight,
+    decoration: BoxDecoration(
+      color: color ?? Lume.mark(),
       shape: BoxShape.circle,
     ),
   );
 }
 
-/// A hollow daylight ring: the word is due for review.
+/// A hollow ring: the word is due for review.
 class DueRing extends StatelessWidget {
-  const DueRing({super.key, this.size = 9});
+  const DueRing({super.key, this.size = 9, this.color});
 
   final double size;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -198,16 +234,21 @@ class DueRing extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(color: Lume.daylight, width: size * 0.2),
+      border: Border.all(color: color ?? Lume.mark(), width: size * 0.2),
     ),
   );
 }
 
-/// "nomeo" with both o's drawn as daylight focus rings.
+/// "nomeo" with both o's drawn as focus rings: a ring around a dot, the
+/// same mark the app puts on objects in the photo.
 class Wordmark extends StatelessWidget {
-  const Wordmark({super.key, this.size = 26});
+  const Wordmark({super.key, this.size = 26, this.color = Lume.ink, this.ring});
 
   final double size;
+  final Color color;
+
+  /// The rings' colour; defaults to [color] (or the accent when it's on).
+  final Color? ring;
 
   @override
   Widget build(BuildContext context) {
@@ -215,20 +256,21 @@ class Wordmark extends StatelessWidget {
       fontFamily: Lume.font,
       fontSize: size,
       fontWeight: FontWeight.w700,
-      color: Colors.white,
+      color: color,
       height: 1,
       letterSpacing: 0.2,
     );
+    final r = ring ?? Lume.accent ?? color;
     Widget o() => Container(
       width: size * 0.62,
       height: size * 0.62,
       margin: EdgeInsets.symmetric(horizontal: size * 0.05),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: Lume.daylight, width: size * 0.09),
+        border: Border.all(color: r, width: size * 0.09),
       ),
       alignment: Alignment.center,
-      child: SavedDot(size: size * 0.12),
+      child: SavedDot(size: size * 0.14, color: r),
     );
     return Semantics(
       label: 'nomeo',

@@ -116,7 +116,7 @@ class _CoachMarkState extends State<CoachMark> {
             painter: _HaloPainter(
               halo,
               widget.circle,
-              Lume.daylight,
+              Colors.white,
               tip,
               above,
             ),
@@ -171,7 +171,7 @@ class _CoachMarkState extends State<CoachMark> {
                     child: Text(
                       step ?? '',
                       style: const TextStyle(
-                        color: Lume.daylight,
+                        color: Lume.dim,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -405,7 +405,7 @@ class FirstWordCard extends StatelessWidget {
                   Text(
                     'Your first word!',
                     style: const TextStyle(
-                      color: Lume.daylight,
+                      color: Colors.white,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.2,
@@ -437,7 +437,7 @@ class FirstWordCard extends StatelessWidget {
             IconButton(
               tooltip: 'Close',
               visualDensity: VisualDensity.compact,
-              color: scheme.onSurfaceVariant,
+              color: Lume.dim,
               onPressed: onClose,
               icon: const Icon(Icons.close, size: 20),
             ),

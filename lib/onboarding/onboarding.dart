@@ -132,20 +132,16 @@ class WelcomePage extends StatelessWidget {
                 selected: null,
                 onTap: (_) {},
               ),
-              // Fade the photo into the page.
+              // Shade under the status bar only; the photo ends in a clean
+              // edge on the paper, like a print.
               const IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: [0, 0.18, 0.78, 1],
-                      colors: [
-                        Color(0x99000000),
-                        Color(0x00000000),
-                        Color(0x00000000),
-                        Lume.night,
-                      ],
+                      stops: [0, 0.16],
+                      colors: [Color(0x80000000), Color(0x00000000)],
                     ),
                   ),
                 ),
@@ -156,16 +152,16 @@ class WelcomePage extends StatelessWidget {
         SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 4, 28, 12),
+            padding: const EdgeInsets.fromLTRB(28, 28, 28, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Wordmark(),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 const Text(
                   'Learn a language by looking around you',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Lume.ink,
                     fontSize: 30,
                     fontWeight: FontWeight.w700,
                     height: 1.15,
@@ -174,9 +170,9 @@ class WelcomePage extends StatelessWidget {
                 const SizedBox(height: 12),
                 const Text(
                   'Point your camera at anything and see its name in the language you want to learn.',
-                  style: TextStyle(color: Lume.dim, fontSize: 16, height: 1.45),
+                  style: TextStyle(color: Lume.graphite, fontSize: 16, height: 1.45),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 32),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -268,7 +264,7 @@ class _LanguagePageState extends State<LanguagePage> {
               child: Text(
                 'I’m learning…',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Lume.ink,
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
                 ),
@@ -279,7 +275,7 @@ class _LanguagePageState extends State<LanguagePage> {
               padding: EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 'Change it any time from the camera screen.',
-                style: TextStyle(color: Lume.dim, fontSize: 15, height: 1.35),
+                style: TextStyle(color: Lume.graphite, fontSize: 15, height: 1.35),
               ),
             ),
             const SizedBox(height: 20),
@@ -333,13 +329,14 @@ class _LanguageRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // Selected: an ink frame and a filled ring; the rest sit on a hairline.
     return Material(
-      color: scheme.surfaceContainerHigh,
+      color: selected ? Colors.white : Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Lume.radius),
         side: BorderSide(
-          color: selected ? Lume.daylight : Colors.transparent,
-          width: 2,
+          color: selected ? Lume.ink : Lume.line,
+          width: selected ? 2 : 1,
         ),
       ),
       child: InkWell(
@@ -359,7 +356,7 @@ class _LanguageRow extends StatelessWidget {
                       Text(
                         language.name,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Lume.ink,
                           fontSize: 19,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
@@ -376,27 +373,18 @@ class _LanguageRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                // The cat's name, drawn as a Nomeo sticker.
+                // The cat's name, as plain ink: the row is the sticker.
                 if (example)
-                  DecoratedBox(
-                    decoration: const ShapeDecoration(
-                      color: Colors.black,
-                      shape: StadiumBorder(),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 7),
-                      child: Text(
-                        sampleWord(language.code),
-                        style: WordSticker.text,
-                      ),
+                  Text(
+                    sampleWord(language.code),
+                    style: TextStyle(
+                      color: selected ? Lume.ink : Lume.graphite,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                const SizedBox(width: 14),
-                Icon(
-                  selected ? Icons.radio_button_checked : Icons.circle_outlined,
-                  color: selected ? Lume.daylight : scheme.outline,
-                  size: 24,
-                ),
+                const SizedBox(width: 16),
+                _Radio(selected: selected),
               ],
             ),
           ),
@@ -404,6 +392,29 @@ class _LanguageRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The language row's mark: a hairline ring, or the focus ring (ring and
+/// dot) when picked, the same mark as the wordmark's o.
+class _Radio extends StatelessWidget {
+  const _Radio({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 24,
+    height: 24,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: selected ? Lume.ink : const Color(0xFFB9B7B0),
+        width: selected ? 2.2 : 1.5,
+      ),
+    ),
+    alignment: Alignment.center,
+    child: selected ? const SavedDot(size: 10, color: Lume.ink) : null,
+  );
 }
 
 class _VoiceNotice extends StatelessWidget {
@@ -430,7 +441,7 @@ class _VoiceNotice extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.volume_off_outlined,
-                  color: Colors.white,
+                  color: Lume.ink,
                   size: 22,
                 ),
                 const SizedBox(width: 12),
@@ -441,7 +452,7 @@ class _VoiceNotice extends StatelessWidget {
                       Text(
                         'No $language voice on this phone yet',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Lume.ink,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           height: 1.3,
@@ -465,7 +476,7 @@ class _VoiceNotice extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: TextButton.icon(
                 style: TextButton.styleFrom(
-                  foregroundColor: Lume.daylight,
+                  foregroundColor: Lume.ink,
                   textStyle: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -546,7 +557,7 @@ class CameraPage extends StatelessWidget {
             const Text(
               'Nomeo needs your camera to name what you see',
               style: TextStyle(
-                color: Colors.white,
+                color: Lume.ink,
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
                 height: 1.2,
@@ -561,7 +572,7 @@ class CameraPage extends StatelessWidget {
                   child: Icon(
                     Icons.lock_outline_rounded,
                     size: 20,
-                    color: Colors.white,
+                    color: Lume.ink,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -569,7 +580,7 @@ class CameraPage extends StatelessWidget {
                   child: Text(
                     'Photos never leave your phone. Everything is recognised on the device.',
                     style: TextStyle(
-                      color: Lume.dim,
+                      color: Lume.graphite,
                       fontSize: 16,
                       height: 1.4,
                     ),
@@ -588,7 +599,7 @@ class CameraPage extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
-                foregroundColor: Lume.dim,
+                foregroundColor: Lume.graphite,
                 textStyle: _buttonText.copyWith(fontSize: 16),
               ),
               onPressed: onNotNow,
@@ -642,7 +653,6 @@ class CameraOffPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return ColoredBox(
       color: Lume.night,
       child: Center(
@@ -656,8 +666,8 @@ class CameraOffPanel extends StatelessWidget {
                 child: Container(
                   width: 64,
                   height: 64,
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
+                  decoration: const BoxDecoration(
+                    color: Color(0x1FFFFFFF),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -687,6 +697,8 @@ class CameraOffPanel extends StatelessWidget {
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
+                  backgroundColor: Lume.paper,
+                  foregroundColor: Lume.ink,
                 ),
                 onPressed: onPickPhoto,
                 icon: const Icon(Icons.photo_library_outlined),
@@ -696,17 +708,18 @@ class CameraOffPanel extends StatelessWidget {
               Text(
                 'Want the camera back? Turn it on in Settings.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: scheme.onSurfaceVariant,
+                style: const TextStyle(
+                  color: Lume.dim,
                   fontSize: 14,
                   height: 1.4,
                 ),
               ),
               const SizedBox(height: 2),
-              const Center(
+              Center(
                 child: TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
                   onPressed: System.openAppSettings,
-                  child: Text('Open settings'),
+                  child: const Text('Open settings'),
                 ),
               ),
             ],

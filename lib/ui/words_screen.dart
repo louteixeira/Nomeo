@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../languages.dart';
@@ -38,12 +40,20 @@ class _WordsScreenState extends State<WordsScreen> {
     final cards = widget.store.cards(widget.language.code);
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 4,
         title: Text(widget.language.name,
             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(child: Text('${cards.length}')),
+            padding: const EdgeInsets.only(right: 20),
+            child: Center(
+              child: Text('${cards.length}',
+                  style: const TextStyle(
+                      color: Lume.graphite,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: [FontFeature.tabularFigures()])),
+            ),
           ),
         ],
       ),
@@ -53,12 +63,12 @@ class _WordsScreenState extends State<WordsScreen> {
                   size: 64, color: Theme.of(context).colorScheme.outline),
             )
           : GridView.builder(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 200,
-                mainAxisSpacing: 8,
+                mainAxisSpacing: 16,
                 crossAxisSpacing: 12,
-                childAspectRatio: 0.92,
+                childAspectRatio: 0.86,
               ),
               itemCount: cards.length,
               itemBuilder: (_, i) => _Tile(
@@ -71,7 +81,7 @@ class _WordsScreenState extends State<WordsScreen> {
   }
 }
 
-/// A saved word: its cut-out floating on black, the word under it.
+/// A saved word: its cut-out on a white mount, the word under it.
 class _Tile extends StatelessWidget {
   const _Tile({required this.card, required this.store, required this.onTap});
 
@@ -85,22 +95,30 @@ class _Tile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(Lume.radius),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: _Picture(store: store, card: card, index: 0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(Lume.radius),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: _Picture(store: store, card: card, index: 0),
+              ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: FittedBox(
               fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
               child: Text(
                 card.name,
                 maxLines: 1,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: Lume.ink,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                   height: 1.2,
@@ -128,12 +146,31 @@ class _Picture extends StatelessWidget {
       return Icon(Icons.image_not_supported_outlined,
           color: Theme.of(context).colorScheme.outline);
     }
-    return Image.file(
-      store.file(card.pictures[index].file),
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-      errorBuilder: (context, _, _) => Icon(Icons.broken_image_outlined,
-          color: Theme.of(context).colorScheme.outline),
+    Widget image({Color? tint}) => Image.file(
+          store.file(card.pictures[index].file),
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          color: tint,
+          colorBlendMode: tint == null ? null : BlendMode.srcIn,
+          errorBuilder: (context, _, _) => tint != null
+              ? const SizedBox.shrink()
+              : Icon(Icons.broken_image_outlined,
+                  color: Theme.of(context).colorScheme.outline),
+        );
+    // A soft shadow the shape of the cut-out, so it sits on the paper like
+    // a sticker, and white things (a wall) don't vanish into it.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Transform.translate(
+          offset: const Offset(0, 2),
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+            child: image(tint: const Color(0x47000000)),
+          ),
+        ),
+        image(),
+      ],
     );
   }
 }
@@ -170,27 +207,7 @@ class _WordScreenState extends State<WordScreen> {
   Future<void> _delete() async {
     final sure = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(Icons.delete_outline),
-        content: Text(widget.card.name, textAlign: TextAlign.center),
-        actionsAlignment: MainAxisAlignment.spaceEvenly,
-        actions: [
-          IconButton(
-            tooltip: 'Keep',
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.pop(context, false),
-          ),
-          IconButton.filled(
-            style: IconButton.styleFrom(
-              backgroundColor: Lume.raised,
-              foregroundColor: Colors.white,
-            ),
-            tooltip: 'Delete',
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
-      ),
+      builder: (context) => _DeleteDialog(card: widget.card, store: widget.store),
     );
     if (sure != true) return;
     try {
@@ -249,7 +266,7 @@ class _WordScreenState extends State<WordScreen> {
                       margin: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: i == _page ? Colors.white : scheme.outline,
+                        color: i == _page ? Lume.ink : scheme.outline,
                       ),
                     ),
                 ],
@@ -269,26 +286,122 @@ class _WordScreenState extends State<WordScreen> {
                       Chip(
                         label: Text(d),
                         visualDensity: VisualDensity.compact,
-                        backgroundColor: Lume.raised,
-                        side: BorderSide.none,
-                        shape: const StadiumBorder(),
-                        labelStyle: const TextStyle(color: Lume.dim),
+                        backgroundColor: Colors.transparent,
+                        side: const BorderSide(color: Lume.line),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                        labelStyle: const TextStyle(color: Lume.graphite),
                       ),
                   ],
                 ),
               ),
             const SizedBox(height: 24),
-            IconButton.filled(
-              iconSize: 32,
+            IconButton.outlined(
+              iconSize: 30,
               style: IconButton.styleFrom(
-                backgroundColor: Lume.raised,
-                foregroundColor: Colors.white,
+                foregroundColor: Lume.ink,
+                side: const BorderSide(color: Lume.ink, width: 1.5),
+                minimumSize: const Size.square(64),
               ),
               tooltip: 'Say it',
               icon: const Icon(Icons.volume_up),
               onPressed: () => widget.speech.say(card.name, widget.language),
             ),
             const SizedBox(height: 32),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Delete Katze?": the word's cut-out and name, what goes with it, and two
+/// labelled buttons, so nobody has to guess what ✕ and the bin mean.
+class _DeleteDialog extends StatelessWidget {
+  const _DeleteDialog({required this.card, required this.store});
+
+  final WordCard card;
+  final WordStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = card.pictures.length;
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Lume.line),
+                  ),
+                  child: _Picture(store: store, card: card, index: 0),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(children: [
+                      const TextSpan(text: 'Delete '),
+                      TextSpan(
+                        text: card.name,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      const TextSpan(text: '?'),
+                    ]),
+                    style: const TextStyle(
+                      color: Lume.ink,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              n > 1
+                  ? 'It leaves My words with its $n pictures. You can save it again from any photo.'
+                  : 'It leaves My words with its picture. You can save it again from any photo.',
+              style: const TextStyle(
+                color: Lume.graphite,
+                fontSize: 16,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52)),
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Keep'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52)),
+                    onPressed: () => Navigator.pop(context, true),
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    label: const Text('Delete'),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
