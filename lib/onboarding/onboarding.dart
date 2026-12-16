@@ -107,7 +107,11 @@ Future<Language?> showLanguagePage(BuildContext context, Settings settings) {
   );
 }
 
-const _buttonText = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
+const _buttonText = TextStyle(
+  fontFamily: Lume.font,
+  fontSize: 17,
+  fontWeight: FontWeight.w700,
+);
 
 /// 1. The sample photo, already labelled, says what the app does.
 class WelcomePage extends StatelessWidget {
@@ -480,6 +484,7 @@ class _VoiceNotice extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: Lume.ink,
                   textStyle: const TextStyle(
+                    fontFamily: Lume.font,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),

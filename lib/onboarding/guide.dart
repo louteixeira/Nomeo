@@ -181,6 +181,7 @@ class _CoachMarkState extends State<CoachMark> {
                       style: TextButton.styleFrom(
                         foregroundColor: scheme.onSurfaceVariant,
                         textStyle: const TextStyle(
+                          fontFamily: Lume.font,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -341,6 +342,7 @@ class NothingFoundCard extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(46),
                 textStyle: const TextStyle(
+                  fontFamily: Lume.font,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
