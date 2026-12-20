@@ -58,6 +58,7 @@ class _WordSheetState extends State<WordSheet> {
   @override
   Widget build(BuildContext context) {
     final translation = widget.translation;
+    const fg = Lume.ink, muted = Lume.graphite, line = Lume.line;
     return GestureDetector(
       onVerticalDragUpdate: (d) =>
           setState(() => _drag = (_drag + d.delta.dy).clamp(0, 400)),
@@ -66,17 +67,20 @@ class _WordSheetState extends State<WordSheet> {
         key: widget.measureKey,
         duration: Duration(milliseconds: _drag == 0 ? 150 : 0),
         transform: Matrix4.translationValues(0, _drag, 0),
-        child: Glass(
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(Lume.radius),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Lume.paper,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(Lume.sheetRadius),
             ),
+            boxShadow: const [
+              BoxShadow(color: Color(0x40000000), blurRadius: 24),
+            ],
           ),
-          color: Lume.sheet,
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 16, 16),
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,7 +90,7 @@ class _WordSheetState extends State<WordSheet> {
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white24,
+                        color: line,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -108,8 +112,8 @@ class _WordSheetState extends State<WordSheet> {
                                 child: Text(
                                   widget.name,
                                   maxLines: 1,
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: fg,
                                     fontSize: 34,
                                     fontWeight: FontWeight.w700,
                                     height: 1.1,
@@ -120,8 +124,8 @@ class _WordSheetState extends State<WordSheet> {
                                 const SizedBox(height: 2),
                                 Text(
                                   translation,
-                                  style: const TextStyle(
-                                    color: Lume.dim,
+                                  style: TextStyle(
+                                    color: muted,
                                     fontSize: 18,
                                     height: 1.25,
                                   ),
@@ -132,12 +136,12 @@ class _WordSheetState extends State<WordSheet> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      IconButton.filledTonal(
+                      IconButton.outlined(
                         tooltip: 'Say it',
                         style: IconButton.styleFrom(
-                          backgroundColor: Lume.raised,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size.square(48),
+                          foregroundColor: fg,
+                          side: BorderSide(color: fg, width: 1.5),
+                          minimumSize: const Size.square(52),
                         ),
                         onPressed: widget.onSpeak,
                         icon: const Icon(Icons.volume_up_rounded),
@@ -149,13 +153,16 @@ class _WordSheetState extends State<WordSheet> {
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
-                      children: [for (final d in widget.details) _Tag(d)],
+                      children: [
+                        for (final d in widget.details)
+                          _Tag(d, color: muted, line: line),
+                      ],
                     ),
                   ],
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 22),
                   Padding(
                     key: widget.saveKey,
-                    padding: const EdgeInsets.only(right: 4),
+                    padding: EdgeInsets.zero,
                     child: _SaveButton(
                       saved: widget.saved,
                       onPressed: widget.onSave,
@@ -171,32 +178,34 @@ class _WordSheetState extends State<WordSheet> {
   }
 }
 
-/// One detail word as a quiet tag on the glass.
+/// One detail word as a quiet outlined tag.
 class _Tag extends StatelessWidget {
-  const _Tag(this.word);
+  const _Tag(this.word, {required this.color, required this.line});
 
   final String word;
+  final Color color, line;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Lume.raised,
-        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: line),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Text(
           word,
-          style: const TextStyle(color: Lume.dim, fontSize: 15, height: 1.2),
+          style: TextStyle(color: color, fontSize: 15, height: 1.2),
         ),
       ),
     );
   }
 }
 
-/// Full-width daylight "Save word"; quiet "Saved to My words" once saved.
-/// Saving again only adds this photo's picture (up to the limit).
+/// Full-width "Save word" in the primary style; once saved, the secondary
+/// (outlined) "Saved to My words". Saving again only adds this photo's
+/// picture (up to the limit).
 class _SaveButton extends StatelessWidget {
   const _SaveButton({required this.saved, required this.onPressed});
 
@@ -207,12 +216,8 @@ class _SaveButton extends StatelessWidget {
   Widget build(BuildContext context) {
     const size = Size.fromHeight(52);
     if (saved) {
-      return FilledButton.icon(
-        style: FilledButton.styleFrom(
-          minimumSize: size,
-          backgroundColor: Lume.raised,
-          foregroundColor: Colors.white,
-        ),
+      return OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: size),
         onPressed: onPressed,
         icon: const SavedDot(size: 10),
         label: const Text('Saved to My words'),
