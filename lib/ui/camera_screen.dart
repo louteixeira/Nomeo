@@ -9,10 +9,12 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../engine/frame.dart';
 import '../engine/mirage_engine.dart';
 import '../engine/mirage_result.dart';
+import '../glossary.dart';
 import '../languages.dart';
 import '../onboarding/guide.dart';
 import '../onboarding/onboarding.dart';
@@ -81,6 +83,9 @@ class _CameraScreenState extends State<CameraScreen>
   /// The language [_labels] are in (the picker may already show another
   /// while a re-scan runs).
   Language? _labelsLanguage;
+
+  /// [_labelsLanguage]'s glossary, once loaded.
+  Glossary? _glossary;
   Size? _frameSize;
   List<MirageObject> _labels = const [];
   int? _selected;
@@ -334,10 +339,40 @@ class _CameraScreenState extends State<CameraScreen>
           Size(result.frameWidth.toDouble(), result.frameHeight.toDouble());
       _labels = pickStickers(result.scan.objects);
       _labelsLanguage = language;
+      if (_glossary?.language != language.code) _glossary = null;
       _selected = null;
       _scanned = true;
     });
     _flashAllAreas();
+    _loadGlossary(language);
+  }
+
+  /// Reads [language]'s glossary in the background, for the word card.
+  Future<void> _loadGlossary(Language language) async {
+    try {
+      final g = await Glossary.load(language.code);
+      if (mounted && _labelsLanguage == language) setState(() => _glossary = g);
+    } catch (e) {
+      debugPrint('NOMEO could not load the glossary: $e');
+    }
+  }
+
+  /// The selected word in the reader's own language, when known.
+  Translation? _translation(int i) => _glossary?.translate(
+    _labels[i].name,
+    widget.settings.mainLanguage(phoneLanguage()).code,
+  );
+
+  /// Opens the word on Wiktionary, in the browser (online, only on press).
+  void _lookUp(int i) {
+    final language = _labelsLanguage ?? _language;
+    launchUrl(
+      wiktionaryUrl(_labels[i].name, language.english),
+      mode: LaunchMode.externalApplication,
+    ).catchError((Object e) {
+      debugPrint('NOMEO could not open Wiktionary: $e');
+      return false;
+    });
   }
 
   /// Shows every object's area right after a scan, then fades it out.
@@ -502,6 +537,7 @@ class _CameraScreenState extends State<CameraScreen>
   Widget build(BuildContext context) {
     final sel = _selected;
     final saved = _savedLabels;
+    final translation = sel == null ? null : _translation(sel);
     final screen = MediaQuery.sizeOf(context);
     final inset = MediaQuery.paddingOf(context);
     // The space between the top bar and the word card.
@@ -567,6 +603,16 @@ class _CameraScreenState extends State<CameraScreen>
                     measureKey: _sheetKey,
                     saveKey: _saveKey,
                     name: _labels[sel].name,
+                    translation: translation,
+                    // Only once the glossary is read: no flash of the
+                    // button while it loads.
+                    onLookUp:
+                        _glossary != null &&
+                            (translation == null ||
+                                translation.english ||
+                                translation.partial)
+                        ? () => _lookUp(sel)
+                        : null,
                     details: _labels[sel].details,
                     saved: saved.contains(sel),
                     onSpeak: () => _speak(sel),
