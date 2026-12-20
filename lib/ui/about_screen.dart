@@ -25,7 +25,7 @@ class AboutScreen extends StatelessWidget {
             const Wordmark(),
             const SizedBox(height: 24),
             const Text(
-              'Everything Nomeo shows is made on your phone: no account, no network.',
+              'Nomeo names and translates on your phone, with no account and no network. Only “Look up” opens the web.',
               style: _body,
             ),
             const SizedBox(height: 28),
