@@ -136,7 +136,9 @@ def read_overrides(lang):
         cells = line.split("\t")
         row = dict(zip(head, cells))
         out[row["word"]] = {k: v.strip() for k, v in row.items()
-                            if k in MAIN and v.strip()}
+                            if k in MAIN and k != lang and v.strip()}
+        if row.get("note", "").strip():
+            out[row["word"]]["note"] = row["note"].strip()
     return out
 
 
@@ -207,6 +209,9 @@ def entry(lang, word, nouns, tables, override):
             out[m] = tables.pick(row, m, en)
         else:
             out[m] = ""
+    if override.get("note"):
+        # The checker's words for the sense, for the report.
+        gloss = re.sub(r"^FIX:\s*", "", override["note"])
     for m, v in override.items():
         if m in out:
             out[m] = "" if v == "-" else v
@@ -229,7 +234,8 @@ def build(lang, cache, tables):
             continue
         gloss, out = e
         rows[word] = [out[m] for m in cols]
-        report.append("\t".join([word, PAREN.sub("", gloss)[:80].strip()]
+        checked = "\u2713" if word in overrides else ""
+        report.append("\t".join([word, checked, PAREN.sub("", gloss)[:80].strip()]
                                 + rows[word]))
     lines = ["#\t" + "\t".join(cols)]
     lines += ["\t".join([w] + r).rstrip("\t") for w, r in rows.items()]
@@ -244,7 +250,7 @@ def build(lang, cache, tables):
         # mtime=0: the same data gives the same bytes.
         f.write(gzip.compress(raw, 9, mtime=0))
     with open(os.path.join(cache, f"report-{lang}.tsv"), "w") as f:
-        f.write("word\tsense\t" + "\t".join(cols) + "\n" + "\n".join(report) + "\n")
+        f.write("word\tchecked\tsense\t" + "\t".join(cols) + "\n" + "\n".join(report) + "\n")
     filled = {m: sum(1 for r in rows.values() if r[i]) for i, m in enumerate(cols)}
     print(lang, "entries", len(rows), "overrides", len(overrides),
           "bytes", os.path.getsize(path), "filled", filled, file=sys.stderr)

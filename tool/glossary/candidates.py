@@ -11,7 +11,7 @@ Where the words come from:
   (<objects.txt>, one per line): what detection datasets agree cameras see.
 Mirage invents names freely, so its own vocabulary alone is too small (half
 the photos covered only 30-45 % of the other half's names); the datasets add
-the common objects it has not met yet. Words are ordered by Mirage first,
+the common objects it has not met yet. Mirage's own names come first, even those Wiktionary lacks,
 then by how common the word is in the language (wordfreq's Zipf scale).
 Prints word<TAB>source<TAB>zipf, n lines (default 1500).
 """
@@ -42,9 +42,9 @@ def main():
     picked = {}
     with open(names_path, encoding="utf-8") as f:
         for name in json.load(f).get(lang, {}):
-            w = lemma(name)
-            if w:
-                picked.setdefault(w, "mirage")
+            # Names Wiktionary lacks (lampa sufitowa, Toilettenpapierrolle)
+            # are listed too: their checked row adds them to the glossary.
+            picked.setdefault(lemma(name) or name, "mirage")
     tables = Tables(cache) if lang != "en" else None
     with open(objects_path, encoding="utf-8") as f:
         for en in (l.strip() for l in f):
