@@ -26,6 +26,7 @@ void main() {
     final s = await Settings.load(file)
       ..onboarded = true
       ..language = 'pl'
+      ..speaks = 'pt'
       ..tipsDone = true;
     await s.save();
     final again = await Settings.load(file);
@@ -34,6 +35,7 @@ void main() {
       (true, 'pl', true),
     );
     expect(again.learning.name, 'Polski');
+    expect(again.speaks, 'pt');
     expect(dir.listSync().map((f) => f.uri.pathSegments.last), [
       'settings.json',
     ]);
@@ -43,5 +45,24 @@ void main() {
     await file.writeAsString('{not json');
     final s = await Settings.load(file);
     expect(s.onboarded, false);
+  });
+
+  group('main language', () {
+    Settings s({String? language, String? speaks}) =>
+        Settings(file, language: language, speaks: speaks);
+
+    test('is the phone\'s until picked', () {
+      expect(s(language: 'de').mainLanguage('pt').code, 'pt');
+      expect(s(language: 'de', speaks: 'fr').mainLanguage('pt').code, 'fr');
+    });
+
+    test('a phone language Nomeo can\'t translate into gives English', () {
+      expect(s(language: 'de').mainLanguage('ja').code, 'en');
+    });
+
+    test('is never the language being learned', () {
+      expect(s(language: 'en').mainLanguage('en').code, 'pt');
+      expect(s(language: 'fr', speaks: 'fr').mainLanguage('fr').code, 'en');
+    });
   });
 }

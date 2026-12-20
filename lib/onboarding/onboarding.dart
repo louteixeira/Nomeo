@@ -6,13 +6,14 @@ import '../languages.dart';
 import '../settings.dart';
 import '../speech.dart';
 import '../system.dart';
+import '../ui/about_screen.dart';
 import '../ui/label_overlay.dart';
 import '../ui/theme.dart';
 import 'sample_scene.dart';
 
-/// First run: what Nomeo does, the language to learn, then why it needs the
-/// camera. [onDone] gets whether the camera was allowed; the language is
-/// already saved in [settings] by then.
+/// First run: what Nomeo does, the reader's own language, the language to
+/// learn, then why it needs the camera. [onDone] gets whether the camera was
+/// allowed; both languages are already saved in [settings] by then.
 class Onboarding extends StatefulWidget {
   const Onboarding({
     super.key,
@@ -65,14 +66,20 @@ class _OnboardingState extends State<Onboarding> {
               language: _welcomeLanguage,
               onNext: () => setState(() => _page = 1),
             ),
-            1 => LanguagePage(
+            1 => LanguagePage.speaks(
               key: const ValueKey(1),
-              choices: learnable(_phone),
               settings: widget.settings,
+              phone: _phone,
               onNext: () => setState(() => _page = 2),
             ),
-            _ => CameraPage(
+            2 => LanguagePage.learning(
               key: const ValueKey(2),
+              settings: widget.settings,
+              phone: _phone,
+              onNext: () => setState(() => _page = 3),
+            ),
+            _ => CameraPage(
+              key: const ValueKey(3),
               language: widget.settings.learning.code,
               onAllow: () => _finish(true),
               onNotNow: () => _finish(false),
@@ -87,24 +94,150 @@ class _OnboardingState extends State<Onboarding> {
 /// The phone's own language code (`pt`, `de`…).
 String phoneLanguage() => PlatformDispatcher.instance.locale.languageCode;
 
-/// "I'm learning…" on its own page, to change the language after
-/// onboarding. Pops with the picked language, already set in [settings].
+/// The camera's language settings: "I'm learning…", a row for "I speak…"
+/// and About. Pops with the language being learned, already set in
+/// [settings] (as is the one spoken).
 Future<Language?> showLanguagePage(BuildContext context, Settings settings) {
   return Navigator.of(context).push<Language>(
-    MaterialPageRoute(
-      builder: (context) => Scaffold(
-        appBar: AppBar(),
-        body: LanguagePage(
-          choices: learnable(phoneLanguage()),
-          settings: settings,
-          action: 'Done',
-          topPadding: 0,
-          examples: false,
-          onNext: () => Navigator.of(context).pop(settings.learning),
+    MaterialPageRoute(builder: (_) => LanguageSettings(settings: settings)),
+  );
+}
+
+class LanguageSettings extends StatefulWidget {
+  const LanguageSettings({super.key, required this.settings, this.phone});
+
+  final Settings settings;
+
+  /// The phone's own language code; defaults to the system locale's.
+  final String? phone;
+
+  @override
+  State<LanguageSettings> createState() => _LanguageSettingsState();
+}
+
+class _LanguageSettingsState extends State<LanguageSettings> {
+  late final _phone = widget.phone ?? phoneLanguage();
+
+  /// Rebuilds the learning list once "I speak…" changed.
+  int _version = 0;
+
+  Future<void> _changeSpeaks() async {
+    final settings = widget.settings;
+    final before = settings.speaks;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          appBar: AppBar(),
+          body: LanguagePage.speaks(
+            settings: settings,
+            phone: _phone,
+            action: 'Done',
+            topPadding: 0,
+            onNext: () => Navigator.of(context).pop(),
+          ),
         ),
       ),
-    ),
-  );
+    );
+    if (settings.speaks != before) {
+      settings.save().catchError(
+        (Object e) => debugPrint('NOMEO could not save settings: $e'),
+      );
+      setState(() => _version++);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = widget.settings;
+    return Scaffold(
+      appBar: AppBar(),
+      body: LanguagePage.learning(
+        key: ValueKey(_version),
+        settings: settings,
+        phone: _phone,
+        action: 'Done',
+        topPadding: 0,
+        examples: false,
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SettingRow(
+              label: 'I speak',
+              value: settings.mainLanguage(_phone).name,
+              onTap: _changeSpeaks,
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: Lume.graphite,
+                  textStyle: _buttonText.copyWith(fontSize: 15),
+                ),
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const AboutScreen()),
+                ),
+                child: const Text('About Nomeo'),
+              ),
+            ),
+          ],
+        ),
+        onNext: () => Navigator.of(context).pop(settings.learning),
+      ),
+    );
+  }
+}
+
+/// "I speak · Português ›": a hairline row that opens a setting's page.
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final String label, value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Lume.radius),
+        side: const BorderSide(color: Lume.line),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Lume.radius),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(color: Lume.graphite, fontSize: 16),
+                  ),
+                ),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Lume.ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Icon(Icons.chevron_right_rounded, color: Lume.graphite),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 const _buttonText = TextStyle(
@@ -195,23 +328,59 @@ class WelcomePage extends StatelessWidget {
   }
 }
 
-/// 2. "I'm learning…": one big row per language with the cat's name in it.
-/// Picking one checks for its voice; a missing voice shows a notice but
-/// never blocks.
+/// 2. "I speak…" and 3. "I'm learning…": one big row per language. Picking
+/// a language to learn checks for its voice; a missing voice shows a notice
+/// but never blocks.
 class LanguagePage extends StatefulWidget {
-  const LanguagePage({
+  /// The reader's own language, preset from the phone's; translations are
+  /// shown in it. Every main language but the one being learned.
+  LanguagePage.speaks({
     super.key,
-    required this.choices,
     required this.settings,
+    required String phone,
+    required this.onNext,
+    this.action = 'Continue',
+    this.topPadding = 20,
+  }) : title = 'I speak…',
+       subtitle = 'Translations of your words appear in this language.',
+       choices = [
+         for (final l in mainLanguages)
+           if (l.code != settings.language) l,
+       ],
+       initial = settings.mainLanguage(phone).code,
+       speaks = true,
+       examples = false,
+       footer = null;
+
+  /// The language to learn: every one Mirage speaks but the reader's own.
+  LanguagePage.learning({
+    super.key,
+    required this.settings,
+    required String phone,
     required this.onNext,
     this.action = 'Continue',
     this.topPadding = 20,
     this.examples = true,
-  });
+    this.footer,
+  }) : title = 'I’m learning…',
+       subtitle = 'Change it any time from the camera screen.',
+       choices = learnable(settings.mainLanguage(phone).code),
+       initial = settings.language,
+       speaks = false;
 
+  final String title, subtitle;
   final List<Language> choices;
+
+  /// The code picked when the page opens, if any.
+  final String? initial;
   final Settings settings;
+
+  /// Called once the pick is saved in [settings].
   final VoidCallback onNext;
+
+  /// Sets [Settings.speaks] rather than [Settings.language], and skips the
+  /// voice check.
+  final bool speaks;
 
   /// The main button's label ("Continue", or "Done" from the camera).
   final String action;
@@ -221,6 +390,9 @@ class LanguagePage extends StatefulWidget {
   /// only in onboarding.
   final bool examples;
 
+  /// Under the list, above the button (the camera's settings rows).
+  final Widget? footer;
+
   @override
   State<LanguagePage> createState() => _LanguagePageState();
 }
@@ -228,7 +400,7 @@ class LanguagePage extends StatefulWidget {
 class _LanguagePageState extends State<LanguagePage> {
   final _speech = Speech();
   late Language? _picked = widget.choices
-      .where((l) => l.code == widget.settings.language)
+      .where((l) => l.code == widget.initial)
       .firstOrNull;
   bool _voiceMissing = false;
 
@@ -247,29 +419,35 @@ class _LanguagePageState extends State<LanguagePage> {
   }
 
   Future<void> _checkVoice(Language l) async {
+    if (widget.speaks) return;
     final has = await _speech.hasVoice(l);
     if (mounted && _picked == l) setState(() => _voiceMissing = has == false);
   }
 
   void _continue() {
-    widget.settings.language = _picked!.code;
+    if (widget.speaks) {
+      widget.settings.speaks = _picked!.code;
+    } else {
+      widget.settings.language = _picked!.code;
+    }
     widget.onNext();
   }
 
   @override
   Widget build(BuildContext context) {
     final picked = _picked;
+    final footer = widget.footer;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, widget.topPadding, 20, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'I’m learning…',
-                style: TextStyle(
+                widget.title,
+                style: const TextStyle(
                   color: Lume.ink,
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
@@ -277,11 +455,15 @@ class _LanguagePageState extends State<LanguagePage> {
               ),
             ),
             const SizedBox(height: 6),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'Change it any time from the camera screen.',
-                style: TextStyle(color: Lume.graphite, fontSize: 15, height: 1.35),
+                widget.subtitle,
+                style: const TextStyle(
+                  color: Lume.graphite,
+                  fontSize: 15,
+                  height: 1.35,
+                ),
               ),
             ),
             const SizedBox(height: 20),
@@ -302,6 +484,7 @@ class _LanguagePageState extends State<LanguagePage> {
                     ],
                     const SizedBox(height: 8),
                   ],
+                  if (footer != null) ...[const SizedBox(height: 8), footer],
                 ],
               ),
             ),

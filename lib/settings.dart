@@ -6,7 +6,8 @@ import 'package:path_provider/path_provider.dart';
 import 'languages.dart';
 
 /// What the app remembers between launches: whether onboarding is done, the
-/// language being learned and whether the first-run tips are done.
+/// language being learned, the reader's own language and whether the
+/// first-run tips are done.
 /// Kept as `settings.json` in the support directory and replaced atomically
 /// (written aside, then renamed), like the word store.
 class Settings {
@@ -14,6 +15,7 @@ class Settings {
     this.file, {
     this.onboarded = false,
     this.language,
+    this.speaks,
     this.tipsDone = false,
   });
 
@@ -22,6 +24,10 @@ class Settings {
 
   /// Code of the language being learned (`de`, `fr`…), once picked.
   String? language;
+
+  /// Code of the reader's own language, the one translations are shown in
+  /// (`pt`, `en`…), once picked; until then the phone's.
+  String? speaks;
   bool tipsDone;
 
   Future<void> _queue = Future.value();
@@ -39,6 +45,7 @@ class Settings {
         file,
         onboarded: j['onboarded'] == true,
         language: j['language'] as String?,
+        speaks: j['speaks'] as String?,
         tipsDone: j['tipsDone'] == true,
       );
     } catch (_) {
@@ -52,9 +59,21 @@ class Settings {
     orElse: () => languages.first,
   );
 
+  /// The language translations are shown in: the saved one, else the
+  /// phone's ([phone]), else English; never the language being learned
+  /// (then English, or Portuguese for someone learning English).
+  Language mainLanguage(String phone) {
+    for (final code in [speaks, phone, 'en', 'pt']) {
+      final l = mainLanguages.where((l) => l.code == code).firstOrNull;
+      if (l != null && l.code != language) return l;
+    }
+    throw StateError('unreachable');
+  }
+
   Map<String, Object?> toJson() => {
     'onboarded': onboarded,
     'language': language,
+    'speaks': speaks,
     'tipsDone': tipsDone,
   };
 

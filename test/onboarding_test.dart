@@ -50,12 +50,19 @@ void main() {
     });
 
     testWidgets(
-      'welcome → language → camera saves the language and lands on the camera',
+      'welcome → I speak → language → camera saves both and lands on the camera',
       (tester) async {
         phone(tester);
         final s = settings();
         await tester.pumpWidget(NomeoApp(settings: s, mirage: mirage));
         await tester.tap(find.text('Get started'));
+        await tester.pumpAndSettle();
+        // Preset from the phone (English here); Portuguese is offered too.
+        expect(find.text('I speak…'), findsOneWidget);
+        expect(find.text('Português'), findsOneWidget);
+        await tester.tap(find.text('Português'));
+        await tester.pump();
+        await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
         expect(find.text('I’m learning…'), findsOneWidget);
         expect(find.text('chat'), findsOneWidget);
@@ -71,7 +78,7 @@ void main() {
         expect(find.text('Allow camera'), findsOneWidget);
         await tester.tap(find.text('Not now'));
         await tester.pumpAndSettle();
-        expect((s.onboarded, s.language), (true, 'fr'));
+        expect((s.onboarded, s.language, s.speaks), (true, 'fr', 'pt'));
         expect(find.byType(CameraScreen), findsOneWidget);
         // "Not now" leaves the camera off and offers the gallery.
         expect(find.text('Pick a photo'), findsOneWidget);
@@ -100,6 +107,36 @@ void main() {
       expect(find.byTooltip('Language: Français'), findsOneWidget);
     },
   );
+
+  testWidgets('the language page changes "I speak" and opens About', (
+    tester,
+  ) async {
+    phone(tester);
+    final s = settings(onboarded: true)
+      ..language = 'de'
+      ..speaks = 'en';
+    await tester.pumpWidget(NomeoApp(settings: s, mirage: mirage));
+    await tester.tap(find.byTooltip('Language: Deutsch'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('I speak'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I speak'));
+    await tester.pumpAndSettle();
+    expect(find.text('I speak…'), findsOneWidget);
+    // Not the language being learned.
+    expect(find.text('Deutsch'), findsNothing);
+    await tester.tap(find.text('Português'));
+    await tester.pump();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(s.speaks, 'pt');
+    expect(find.text('Português'), findsOneWidget);
+    await tester.ensureVisible(find.text('About Nomeo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About Nomeo'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('CC BY-SA 4.0'), findsOneWidget);
+  });
 
   group('tips', () {
     Tip? tip({
