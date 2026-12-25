@@ -66,3 +66,6 @@ scans/
 
 # Ultimate project setup: kept local, not in git (for now)
 /.ultimate/
+
+# Offline glossaries: built by tool/glossary/, fetched by tool/fetch_binaries.dart.
+/assets/glossary/
