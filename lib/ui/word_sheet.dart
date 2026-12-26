@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../glossary.dart';
 import 'theme.dart';
 
 /// The card at the bottom of the frozen photo for the tapped sticker: the
@@ -14,6 +15,7 @@ class WordSheet extends StatefulWidget {
     this.onSave,
     this.saved = false,
     this.translation,
+    this.onLookUp,
     this.details = const [],
     this.saveKey,
     this.measureKey,
@@ -24,8 +26,13 @@ class WordSheet extends StatefulWidget {
 
   final String name;
 
-  /// Shown muted under the word once translations exist; nothing until then.
-  final String? translation;
+  /// Shown in graphite under the word; an English stand-in carries a small
+  /// "EN" tag. Nothing while the glossary loads.
+  final Translation? translation;
+
+  /// Opens the word on Wiktionary: a "Look up" button on the translation
+  /// line, offered when the glossary has no word in the main language.
+  final VoidCallback? onLookUp;
 
   /// Mirage's description words and the position (`gefleckt`, `links`).
   final List<String> details;
@@ -120,15 +127,12 @@ class _WordSheetState extends State<WordSheet> {
                                   ),
                                 ),
                               ),
-                              if (translation != null) ...[
+                              if (translation != null ||
+                                  widget.onLookUp != null) ...[
                                 const SizedBox(height: 2),
-                                Text(
+                                _TranslationLine(
                                   translation,
-                                  style: TextStyle(
-                                    color: muted,
-                                    fontSize: 18,
-                                    height: 1.25,
-                                  ),
+                                  onLookUp: widget.onLookUp,
                                 ),
                               ],
                             ],
@@ -176,6 +180,79 @@ class _WordSheetState extends State<WordSheet> {
       ),
     );
   }
+}
+
+/// The word's meaning in graphite: "≈ rolo" when only part of the name was
+/// found, an "EN" tag when only the English is known, and "Look up" when
+/// offered.
+class _TranslationLine extends StatelessWidget {
+  const _TranslationLine(this.translation, {this.onLookUp});
+
+  final Translation? translation;
+  final VoidCallback? onLookUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = translation;
+    final lookUp = onLookUp;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        if (t != null && t.english) const _EnTag(),
+        if (t != null)
+          Text(
+            t.partial ? '≈ ${t.text}' : t.text,
+            style: const TextStyle(
+              color: Lume.graphite,
+              fontSize: 18,
+              height: 1.25,
+            ),
+          ),
+        if (lookUp != null)
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Lume.ink,
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: const TextStyle(
+                fontFamily: Lume.font,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            onPressed: lookUp,
+            child: const Text('Look up'),
+          ),
+      ],
+    );
+  }
+}
+
+/// "EN": the meaning shown is English, not the reader's language.
+class _EnTag extends StatelessWidget {
+  const _EnTag();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    decoration: BoxDecoration(
+      color: Lume.ink,
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: const Text(
+      'EN',
+      semanticsLabel: 'In English',
+      style: TextStyle(
+        color: Lume.paper,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.6,
+        height: 1.3,
+      ),
+    ),
+  );
 }
 
 /// One detail word as a quiet outlined tag.

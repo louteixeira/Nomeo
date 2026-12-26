@@ -18,6 +18,7 @@ dependencies:
   image_picker_platform_interface: ^2.11.2
   material_ui: ^1.1.0
   path_provider: ^2.1.6
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -33,6 +34,9 @@ flutter:
     - assets/mirage.cact
     - assets/onboarding/
     - assets/fonts/OFL.txt
+    # Offline translations, one per learning language (tool/glossary/,
+    # Wiktionary data under CC BY-SA 4.0).
+    - assets/glossary/
   fonts:
     # Atkinson Hyperlegible Next, variable weight (SIL OFL 1.1, see OFL.txt).
     - family: Atkinson Hyperlegible Next
