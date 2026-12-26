@@ -9,7 +9,10 @@ It compares, per pair (learning → main language: de→en, de→fr, fr→en, fr
 - **C. Steered second scan:** like B, with every candidate sense of the photo's words passed as Mirage `keywords`. **C-any** as B-any.
 - **D. Tap-only:** A, plus a steered scan with only that word's senses, for words with several Wiktionary senses (what a tap would trigger).
 
-The numbers for today's model are in `RESULTS-4249a0f7515272ff.md` (the sha256 prefix of the pinned `mirage.cact`).
+Two photo sets: `images.txt` (50 COCO photos; 30 of them fed PR #12's checked glossary words, so the glossary has seen them) and `images-unseen.txt` (50 more, drawn after the glossary was checked; nothing from them went into it). Today's numbers, with the pinned `mirage.cact` (sha256 `4249a0f7…`) and glossary release `glossary-20261226b`:
+
+- `RESULTS-4249a0f7515272ff-images-unseen-glossary-20261226b.md`: **the unbiased one**;
+- `RESULTS-4249a0f7515272ff-images-glossary-20261226b.md`: the first set.
 
 Metrics: box mismatch at IoU 0.5 and 0.7; name agreement; which fallback level each pipeline ends at; correctness against a labelled reference; latency per scan on the host that ran it; extra scans.
 
@@ -20,11 +23,11 @@ WORK=${WORK:-~/translation-benchmark}     # outside the repo
 # Python 3.10+ with Mirage's Python package and Pillow
 python3 -m venv $WORK/venv && $WORK/venv/bin/pip install cactus-compute pillow
 
-# Photos: the COCO val2017 images listed in images.txt
+# Photos: the COCO val2017 images listed in images.txt and images-unseen.txt
 mkdir -p $WORK/img
 while read id; do
   curl -sf -o $WORK/img/$id.jpg http://images.cocodataset.org/val2017/$id.jpg
-done < tool/benchmark/images.txt
+done < <(grep -hv '^#' tool/benchmark/images*.txt)
 
 # Glossaries: the built assets (dart run tool/fetch_binaries.dart), and the
 # Wiktionary cache tool/glossary/README.md's extract.py step writes
@@ -32,22 +35,23 @@ mkdir -p $WORK/glossary && cp assets/glossary/*.tsv.gz $WORK/glossary/
 ln -s "$GLOSSARY_CACHE" $WORK/glossary-cache   # the <cache dir> given to extract.py
 
 # One command: every scan (cached), then the scores
-$WORK/venv/bin/python tool/benchmark/bench.py --model assets/mirage.cact --work $WORK
+$WORK/venv/bin/python tool/benchmark/bench.py --model assets/mirage.cact --work $WORK \
+  --photos images-unseen.txt --glossary glossary   # defaults: images.txt, $WORK/glossary
 ```
 
-`--work` defaults to `$WORK`. Results land in `$WORK/results/<model sha256[:16]>/`: `results.json` (every number and every object's answers) and `RESULTS.md` (one table per metric).
+`--work` defaults to `$WORK`. Results land in `$WORK/results/<model sha256[:16]>-<photo set>/`: `results.json` (every number and every object's answers) and `RESULTS.md` (one table per metric).
 
-Scans run one at a time and are cached in `$WORK/cache/<model sha>/<photo>/<lang>[-kw<hash>].json`, so a re-run with the same model only scores (seconds). A new `mirage.cact` has another sha and scans again: about 900 scans, ~1.5 h on a 2-core x86 machine.
+Scans run one at a time and are cached in `$WORK/cache/<model sha>/<photo>/<lang>[-kw<hash>].json`, so a re-run with the same model only scores (seconds). A new `mirage.cact` has another sha and scans again: about 1,250 scans per photo set, ~2 h each on a 2-core x86 machine. A new glossary changes the steered scans' keywords, so it scans those again too.
 
 ## The reference set
 
-`reference.tsv` holds, for every object Mirage named in de, fr and pl on the 50 photos, whether the name fits the object (`ok`: `y`, `vague`, `n`) and the accepted translations of that word in en, fr (for de rows) and de (for fr and pl rows), `|`-separated. A pt column from the first round is kept but not scored. Rows are keyed by photo, learning language, word and box, so they still apply to a new model where it gives the same word at the same spot.
+`reference.tsv` holds, for every object Mirage named in de, fr and pl on both photo sets (2,764 rows), whether the name fits the object (`ok`: `y`, `vague`, `n`) and the accepted translations of that word in en, fr (for de rows) and de (for fr and pl rows), `|`-separated. A pt column from the first round is kept but not scored. Rows are keyed by photo, learning language, word and box, so they still apply to a new model where it gives the same word at the same spot.
 
-**How it was labelled:** `bench.py sheets` draws each photo with numbered boxes and a sheet of padded crops. AI agents (Claude, a vision model) labelled each row from those images and the word, following `LABELLING.md`, in five batches of ten photos, without seeing the glossary's answer; a second pass added de from the word, the chosen English sense and the crops. A human spot-check is still welcome: fix a row, and the next `score` uses it.
+**How it was labelled:** `bench.py sheets` draws each photo with numbered boxes and a sheet of padded crops. AI agents (Claude, a vision model) labelled each row from those images and the word, following `LABELLING.md`, in batches of ten photos, without seeing the glossary's answer; for the first set, a second pass added de from the word, the chosen English sense and the crops. A human spot-check is still welcome: fix a row, and the next `score` uses it.
 
 **Mirage's own errors** (`ok` = `n`: a cat called Hund, a bucket called Boden) are scored as `misnamed` and kept out of the translation correctness, since no translation step can fix them.
 
-**A new model:** `bench.py todo` lists the objects the reference has no row for (new words or boxes) in `$WORK/labels/todo-<sha>.tsv`. Label them as in `LABELLING.md` and append them to `reference.tsv`. Until then they count as `unlabelled`.
+**A new model:** `bench.py todo` lists the objects the reference has no row for (new words or boxes) in `$WORK/labels/todo-<sha>-<photo set>.tsv`. Label them as in `LABELLING.md` and append them to `reference.tsv`. Until then they count as `unlabelled`.
 
 ## Phone latency
 

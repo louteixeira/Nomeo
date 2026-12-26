@@ -6,8 +6,8 @@ the glossary alone? See README.md.
 Steps (default: scan score):
   scan    every Mirage scan the pipelines need, cached under $WORK/cache/<model sha>/
   sheets  numbered photos and crops for labelling the reference set, in $WORK/sheets/
-  todo    the objects reference.tsv has no label for, in $WORK/labels/todo-<model sha>.tsv
-  score   results.json and RESULTS.md in $WORK/results/<model sha>/
+  todo    the objects reference.tsv has no label for, in $WORK/labels/todo-<model sha>-<photo set>.tsv
+  score   results.json and RESULTS.md in $WORK/results/<model sha>-<photo set>/
 
 $WORK holds img/ (the photos named in images.txt), glossary/ (the built
 assets/glossary/*.tsv.gz) and glossary-cache/ (what tool/glossary/extract.py
@@ -58,23 +58,25 @@ def fold(text):
     return " ".join(out)
 
 
-def images(work):
-    with open(os.path.join(HERE, "images.txt")) as f:
+def images(work, listing):
+    with open(os.path.join(HERE, listing)) as f:
         ids = [l.strip() for l in f if l.strip() and not l.startswith("#")]
-    return [os.path.join(work, "img", i + ".jpg") for i in ids]
+    return [os.path.join(work, "img", i if "." in i else i + ".jpg") for i in ids]
 
 
 class Bench:
     def __init__(self, args):
         self.work = os.path.abspath(os.path.expanduser(args.work))
         self.scanner = Scanner(os.path.abspath(args.model), self.work)
-        self.images = images(self.work)
+        self.set = os.path.splitext(args.photos)[0]
+        self.images = images(self.work, args.photos)
         missing = [p for p in self.images if not os.path.exists(p)]
         if missing:
             sys.exit(f"{len(missing)} photos missing, e.g. {missing[0]}: see README.md")
-        gdir = os.path.join(self.work, "glossary")
+        gdir = os.path.join(self.work, args.glossary)
         self.g = {l: lexicon.Glossary(l, os.path.join(gdir, f"{l}.tsv.gz"))
                   for l in ["de", "fr", "pl", "en"]}
+        self.glossary_tag = os.path.basename(os.path.normpath(gdir))
         self.senses = lexicon.Senses(os.path.join(self.work, "glossary-cache"), self.g)
 
     def log(self, *a):
@@ -225,7 +227,7 @@ class Bench:
         """Rows the reference lacks for this model, to label as in
         LABELLING.md and append to reference.tsv."""
         ref = self.reference()
-        out = os.path.join(self.work, "labels", f"todo-{self.scanner.model_sha[:16]}.tsv")
+        out = os.path.join(self.work, "labels", f"todo-{self.scanner.model_sha[:16]}-{self.set}.tsv")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         n = 0
         with open(out, "w", encoding="utf-8") as f:
@@ -290,7 +292,7 @@ class Bench:
                         r["D"] = (a_text, a_level)
                     rows.append(r)
         res = self.summarise(rows, ref)
-        out = os.path.join(self.work, "results", self.scanner.model_sha[:16])
+        out = os.path.join(self.work, "results", f"{self.scanner.model_sha[:16]}-{self.set}-{self.glossary_tag}")
         os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, "results.json"), "w", encoding="utf-8") as f:
             json.dump({**res, "objects": rows}, f, ensure_ascii=False, indent=1)
@@ -337,7 +339,7 @@ class Bench:
         for r in rows:
             by_pair[r["learn"] + "→" + r["into"]].append(r)
         pairs = list(by_pair)
-        res = {"model_sha256": self.scanner.model_sha, "photos": len(self.images),
+        res = {"model_sha256": self.scanner.model_sha, "photos": len(self.images), "photo_set": self.set, "glossary": self.glossary_tag,
                "pairs": pairs, "match_iou": MATCH_IOU, "pipelines": DESCRIBE}
         res["objects"] = {p: len(v) for p, v in by_pair.items()}
         res["box_mismatch"] = {p: {f"{t}": [sum(not r[f"box{t}"] for r in v), len(v)] for t in IOUS}
@@ -428,7 +430,7 @@ class Bench:
         def pct(a, b):
             return f"{a / b:.0%} ({a}/{b})" if b else "–"
         L = [f"# Translation benchmark", "",
-             f"Mirage `{res['model_sha256'][:16]}`, {res['photos']} photos. "
+             f"Mirage `{res['model_sha256'][:16]}`, {res['photos']} photos (`{res['photo_set']}.txt`), glossary `{res['glossary']}`. "
              f"Boxes are paired at IoU ≥ {res['match_iou']}. Main languages are ones Mirage writes, "
              "so the second scan is in the main language itself.", ""]
         L += ["## Pipelines", ""] + [f"- **{k}:** {v}" for k, v in res["pipelines"].items()] + [""]
@@ -503,6 +505,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, help="path to mirage.cact")
     ap.add_argument("--work", default=os.environ.get("WORK", "~/translation-benchmark"))
+    ap.add_argument("--photos", default="images.txt",
+                    help="photo list in tool/benchmark/: images.txt (the glossary was checked on 30 of these) "
+                         "or images-unseen.txt (never seen by the glossary)")
+    ap.add_argument("--glossary", default="glossary",
+                    help="folder under $WORK holding the built assets/glossary/*.tsv.gz to score")
     ap.add_argument("steps", nargs="*", default=["scan", "score"])
     args = ap.parse_args()
     b = Bench(args)
