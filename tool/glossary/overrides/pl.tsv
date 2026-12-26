@@ -1016,6 +1016,7 @@ rajstopy	tights	collants	Strumpfhose	collant	medias	collant	panty	FIX: tights, p
 rak	crayfish	lagostim	Flusskrebs	écrevisse	cangrejo de río	gambero di fiume	rivierkreeft	FIX: crayfish (visible sense; also cancer)
 rakieta	rocket	foguetão	Rakete	fusée	cohete	razzo	raket	FIX: rocket (vehicle)
 rama	frame	moldura	Rahmen	cadre	marco	cornice	lijst	FIX: picture frame
+rama na zdjęcie	picture frame	moldura	Bilderrahmen	cadre photo	marco de fotos	cornice portafoto	fotolijst	FIX: picture frame (benchmark)
 ramiączko	shoulder strap	alça	Träger	bretelle	tirante	spallina	schouderbandje	FIX: garment shoulder strap
 ramka	picture frame	moldura	Bilderrahmen	cadre	marco	cornice	lijst	FIX: small (photo) frame
 randka	date	encontro	Date	rendez-vous	cita	appuntamento	date	romantic date
@@ -1068,6 +1069,7 @@ rów	ditch	vala	Graben	fossé	zanja	fosso	sloot	FIX: ditch
 róża	rose	rosa	Rose	rose	rosa	rosa	roos	rose
 rączka	handle	pega	Griff	poignée	mango	manico	handvat	FIX: handle
 ręcznik	towel	toalha	Handtuch	serviette	toalla	asciugamano	handdoek	towel
+ręka	hand	mão	Hand	main	mano	mano	hand	FIX: hand (benchmark; ramię is the arm)
 rękaw	sleeve	manga	Ärmel	manche	manga	manica	mouw	sleeve
 rękawica	glove	luva	Handschuh	gant	guante	guanto	handschoen	glove
 sagan	cauldron	caldeirão	Kessel	chaudron	caldero	calderone	ketel	FIX: large cooking pot

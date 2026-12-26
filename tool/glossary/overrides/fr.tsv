@@ -719,7 +719,7 @@ hélicoptère	helicopter	helicóptero	Hubschrauber	helicóptero	elicottero	helik
 hérisson	hedgehog	ouriço	Igel	erizo	riccio	egel	jeż	hedgehog
 idiot	idiot	idiota	Idiot	idiota	idiota	idioot	idiota	idiot
 idiot utile	useful idiot	idiota útil	nützlicher Idiot	idiota útil	utile idiota	nuttige idioot	pożyteczny idiota	useful idiot
-image	picture	imagem	Bild	imagen	immagine	afbeelding	obraz	FIX: picture, image
+image	image	imagem	Bild	imagen	immagine	afbeelding	obraz	FIX: image, picture shown (benchmark)
 imbécile	idiot	imbecil	Idiot	imbécil	imbecille	imbeciel	imbecyl	FIX: stupid person
 immeuble	building	prédio	Gebäude	edificio	palazzo	gebouw	budynek	FIX: apartment building
 immeuble de bureaux	office building	edifício de escritórios	Bürogebäude	edificio de oficinas	palazzo di uffici	kantoorgebouw	biurowiec	FIX: office building
@@ -766,7 +766,7 @@ lait	milk	leite	Milch	leche	latte	melk	mleko	milk
 lait frappé	milkshake	batido	Milchshake	batido	frappè	milkshake	koktajl mleczny	FIX: milkshake
 lama	llama	lama	Lama	llama	lama	lama	lama	llama
 lame	blade	lâmina	Klinge	hoja	lama	lemmet	ostrze	FIX: blade
-lampadaire	floor lamp	candeeiro de pé	Stehlampe	lámpara de pie	lampada da terra	staande lamp	lampa stojąca	FIX: floor lamp
+lampadaire	street lamp	candeeiro de rua	Straßenlaterne	farola	lampione	lantaarnpaal	latarnia uliczna	FIX: street lamp (outdoor lamp post; benchmark)
 lampe	lamp	candeeiro	Lampe	lámpara	lampada	lamp	lampa	FIX: lamp
 lampe de poche	flashlight	lanterna	Taschenlampe	linterna	torcia	zaklamp	latarka	FIX: flashlight, torch
 lampe torche	flashlight	lanterna	Taschenlampe	linterna	torcia	zaklamp	latarka	FIX: flashlight, torch
