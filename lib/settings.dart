@@ -26,7 +26,7 @@ class Settings {
   String? language;
 
   /// Code of the reader's own language, the one translations are shown in
-  /// (`pt`, `en`…), once picked; until then the phone's.
+  /// (`en`, `de`…), once picked; until then the phone's.
   String? speaks;
   bool tipsDone;
 
@@ -60,10 +60,10 @@ class Settings {
   );
 
   /// The language translations are shown in: the saved one, else the
-  /// phone's ([phone]), else English; never the language being learned
-  /// (then English, or Portuguese for someone learning English).
+  /// phone's ([phone]) when Nomeo has it, else English; never the language
+  /// being learned (then English, or German for someone learning English).
   Language mainLanguage(String phone) {
-    for (final code in [speaks, phone, 'en', 'pt']) {
+    for (final code in [speaks, phone, 'en', 'de']) {
       final l = mainLanguages.where((l) => l.code == code).firstOrNull;
       if (l != null && l.code != language) return l;
     }

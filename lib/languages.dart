@@ -26,9 +26,8 @@ const languages = [
 ];
 
 /// The languages a translation can be shown in, the reader's own ("I
-/// speak…"): Mirage's, plus Portuguese (Portugal), which it can't write.
+/// speak…"): the ones Mirage writes, English first.
 const mainLanguages = [
-  Language('pt', 'Português', 'Portuguese', ['pt-PT']),
   Language('en', 'English', 'English', ['en-GB', 'en-US']),
   Language('de', 'Deutsch', 'German', ['de-DE']),
   Language('fr', 'Français', 'French', ['fr-FR']),

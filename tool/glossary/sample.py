@@ -18,7 +18,7 @@ def main():
     langs = sys.argv[3:] or list(NAMES)
     print("# Glossary spot-check\n")
     print(f"{n} random checked words per learning language (seed {seed}), from "
-          "`tool/glossary/overrides/`. Portuguese is European. Report a wrong "
+          "`tool/glossary/overrides/`. Report a wrong "
           "cell by word and column.\n")
     for lang in langs:
         path = os.path.join(HERE, "overrides", f"{lang}.tsv")

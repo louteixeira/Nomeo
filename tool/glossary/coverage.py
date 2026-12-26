@@ -17,7 +17,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MAIN = ["pt", "en", "de", "fr", "es", "it", "nl", "pl"]
+MAIN = ["en", "de", "fr", "es", "it", "nl", "pl"]
 LEARN = ["de", "fr", "es", "it", "nl", "pl", "en"]
 
 

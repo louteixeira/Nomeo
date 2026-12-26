@@ -57,10 +57,10 @@ void main() {
         await tester.pumpWidget(NomeoApp(settings: s, mirage: mirage));
         await tester.tap(find.text('Get started'));
         await tester.pumpAndSettle();
-        // Preset from the phone (English here); Portuguese is offered too.
+        // Preset from the phone (English here); only Mirage's languages.
         expect(find.text('I speak…'), findsOneWidget);
-        expect(find.text('Português'), findsOneWidget);
-        await tester.tap(find.text('Português'));
+        expect(find.text('Português'), findsNothing);
+        await tester.tap(find.text('Italiano'));
         await tester.pump();
         await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
@@ -78,7 +78,7 @@ void main() {
         expect(find.text('Allow camera'), findsOneWidget);
         await tester.tap(find.text('Not now'));
         await tester.pumpAndSettle();
-        expect((s.onboarded, s.language, s.speaks), (true, 'fr', 'pt'));
+        expect((s.onboarded, s.language, s.speaks), (true, 'fr', 'it'));
         expect(find.byType(CameraScreen), findsOneWidget);
         // "Not now" leaves the camera off and offers the gallery.
         expect(find.text('Pick a photo'), findsOneWidget);
@@ -125,12 +125,23 @@ void main() {
     expect(find.text('I speak…'), findsOneWidget);
     // Not the language being learned.
     expect(find.text('Deutsch'), findsNothing);
-    await tester.tap(find.text('Português'));
+    expect(find.text('Português'), findsNothing);
+    await tester.tap(find.text('Nederlands'));
     await tester.pump();
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(s.speaks, 'pt');
-    expect(find.text('Português'), findsOneWidget);
+    expect(s.speaks, 'nl');
+    // The "I speak" row shows it.
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('I speak'),
+          matching: find.byType(InkWell),
+        ),
+        matching: find.text('Nederlands'),
+      ),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('About Nomeo'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('About Nomeo'));

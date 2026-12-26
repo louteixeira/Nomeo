@@ -2,7 +2,7 @@
 
     python3 tool/glossary/merge_checked.py <lang> <out-NN.tsv> ...
 
-Each batch file has the header `word en pt fr es it nl pl de note`, one
+Each batch file has the header `word en fr es it nl pl de note`, one
 checked row per word. A cell the checker left empty becomes "-" (cleared):
 they found no good word, so the card shows the English with its EN tag
 rather than the generated guess. Rows already in the overrides file are
@@ -12,7 +12,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MAIN = ["en", "pt", "de", "fr", "es", "it", "nl", "pl"]
+MAIN = ["en", "de", "fr", "es", "it", "nl", "pl"]
 
 
 def main():

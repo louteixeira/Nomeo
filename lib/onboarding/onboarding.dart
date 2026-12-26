@@ -187,7 +187,7 @@ class _LanguageSettingsState extends State<LanguageSettings> {
   }
 }
 
-/// "I speak · Português ›": a hairline row that opens a setting's page.
+/// "I speak · English ›": a hairline row that opens a setting's page.
 class _SettingRow extends StatelessWidget {
   const _SettingRow({
     required this.label,

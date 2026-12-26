@@ -15,8 +15,8 @@ How a word gets its translations:
    English translation table lists the learning word back (the table for
    "floor, interior bottom of a building" lists Boden), so the English word
    and the table agree.
-3. Every other main language: the first word in that table, preferring
-   Portugal's spelling for Portuguese (camiao over caminhao).
+3. Every other main language: that table's word whose own entry means the
+   English one (Tasse for cup, not Pokal), else its first.
 4. Overrides fill or replace single cells; "-" clears one.
 
 The data comes from Wiktionary via Kaikki and stays CC BY-SA 4.0.
@@ -28,7 +28,7 @@ import os
 import re
 import sys
 
-MAIN = ["en", "pt", "de", "fr", "es", "it", "nl", "pl"]
+MAIN = ["en", "de", "fr", "es", "it", "nl", "pl"]
 LEARN = ["de", "fr", "es", "it", "nl", "pl", "en"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "..", "assets", "glossary")
@@ -46,7 +46,9 @@ def load(cache, name):
 
 
 def clean(word):
-    w = PAREN.sub("", word).strip()
+    # Wiktionary's markup sometimes leaks in ("bien-\u00eatre m|").
+    w = PAREN.sub("", word).split("|")[0].strip()
+    w = re.sub(r"\s+[mfn]$", "", w)
     return re.sub(r"\s+", " ", w)
 
 
@@ -69,8 +71,6 @@ class Tables:
         self.by_en = collections.defaultdict(list)
         for en, sense, row in load(cache, "en-tr.json"):
             self.by_en[en].append((sense, row))
-        regions = load(cache, "pt-regions.json")
-        self.br, self.pt = set(regions["BR"]), set(regions["PT"])
         # Per main language: word -> the English words its first two
         # senses give, to tell "Hund" (dog) from "R\u00fcde" (male dog).
         self.means = {}
@@ -89,7 +89,7 @@ class Tables:
     def back(self, en, lang, word):
         """The table of [en] that lists [word] in [lang]."""
         return self.best(en, [h for h in self.by_en.get(en, [])
-                              if any(clean(w) == word for w, _ in h[1].get(lang, []))])
+                              if any(clean(w) == word for w in h[1].get(lang, []))])
 
     def best(self, en, hits=None):
         """Of [en]'s tables (or [hits]), the one whose words mean plainly
@@ -102,24 +102,18 @@ class Tables:
         def score(hit):
             row = hit[1]
             plain = sum(1 for m, ws in row.items()
-                        if ws and self.says(m, clean(ws[0][0]), en))
+                        if ws and self.says(m, clean(ws[0]), en))
             return plain, len(row)
         return max(hits, key=score, default=None)
 
     def pick(self, row, lang, en):
-        """The table's word in [lang]: for Portuguese a Portugal spelling
-        first and never a Brazil-only one; then the first word whose own
-        entry means [en] (Tasse for cup, not Pokal); else the first."""
-        words = [(clean(w), r) for w, r in row.get(lang, []) if clean(w)]
-        if lang == "pt":
-            pt = [(w, r) for w, r in words if r == "PT" or w in self.pt]
-            rest = [(w, r) for w, r in words
-                    if r != "BR" and w not in self.br and (w, r) not in pt]
-            words = pt + rest
-        for w, _ in words:
+        """The table's word in [lang]: the first whose own entry means
+        [en] (Tasse for cup, not Pokal); else the first."""
+        words = [clean(w) for w in row.get(lang, []) if clean(w)]
+        for w in words:
             if self.says(lang, w, en):
                 return w
-        return words[0][0] if words else ""
+        return words[0] if words else ""
 
 
 def read_overrides(lang):

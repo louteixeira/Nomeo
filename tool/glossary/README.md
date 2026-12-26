@@ -1,10 +1,10 @@
 # Offline glossaries
 
-`assets/glossary/<lang>.tsv.gz` holds one file per learning language (de, fr, es, it, nl, pl, en). Each maps every Wiktionary noun of that language to one translation in each main language (pt, en, de, fr, es, it, nl, pl). The word card looks up the exact name Mirage gave, so there's no model and no network. Plurals point at their word (`=Böden⇥Boden`).
+`assets/glossary/<lang>.tsv.gz` holds one file per learning language (de, fr, es, it, nl, pl, en). Each maps every Wiktionary noun of that language to one translation in each main language (en, de, fr, es, it, nl, pl: the languages Mirage writes). The word card looks up the exact name Mirage gave, so there's no model and no network. Plurals point at their word (`=Böden⇥Boden`).
 
 The data comes from the English Wiktionary via [Kaikki.org](https://kaikki.org) and is licensed **CC BY-SA 4.0**; the app shows the attribution under About and on the licence page. The app's code is unaffected.
 
-The built files are not in git. Like the Mirage model, they're pinned by URL and sha256 in `tool/fetch_binaries.dart`, downloaded from a GitHub Release of this repository (`glossary-<YYYYMMDD>`), and bundled in the APK, so the app stays offline. `dart run tool/fetch_binaries.dart` fetches them.
+The built files are not in git. Like the Mirage model, they're pinned by URL and sha256 in `tool/fetch_binaries.dart`, downloaded from a GitHub Release of this repository (`glossary-<YYYYMMDD>`, with a letter suffix for a second release the same day), and bundled in the APK, so the app stays offline. `dart run tool/fetch_binaries.dart` fetches them.
 
 ## Rebuild
 
@@ -14,7 +14,7 @@ Python 3, standard library only. Python because Kaikki's dumps are several GB of
 # 1. Download the dumps (~9 GB) outside the repo, e.g. WORK=~/glossary-work.
 WORK=${WORK:-~/glossary-work}
 mkdir -p $WORK/kaikki
-for L in English German French Spanish Italian Dutch Polish Portuguese; do
+for L in English German French Spanish Italian Dutch Polish; do
   curl -o $WORK/kaikki/kaikki.org-dictionary-$L.jsonl \
     https://kaikki.org/dictionary/$L/kaikki.org-dictionary-$L.jsonl
 done
@@ -30,7 +30,7 @@ python3 tool/glossary/coverage.py
 
 ## Overrides
 
-`overrides/<lang>.tsv` holds the checked rows. Each row has a word, its translation per main language, and a note naming the chosen sense. A non-empty cell replaces the generated one, and `-` clears a cell. The most frequent object nouns were checked by AI agents in batches: every name Mirage produced (`data/mirage_names.json`, 23 COCO photos × 7 languages), then what the COCO, LVIS, Objects365 and Open Images classes (`data/objects.txt`) translate to, ordered by word frequency (`candidates.py`). Portuguese is European: camião, autocarro, frigorífico.
+`overrides/<lang>.tsv` holds the checked rows. Each row has a word, its translation per main language, and a note naming the chosen sense. A non-empty cell replaces the generated one, and `-` clears a cell. The most frequent object nouns were checked by AI agents in batches: every name Mirage produced (`data/mirage_names.json`, 23 COCO photos × 7 languages), then what the COCO, LVIS, Objects365 and Open Images classes (`data/objects.txt`) translate to, ordered by word frequency (`candidates.py`).
 
 To fix a word, edit its row (or add one), rebuild, and publish (below). Commit the TSV with the new pins.
 
