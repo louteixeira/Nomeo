@@ -2,10 +2,10 @@
 
 Should the word card trust the glossary alone (PR #12), or also scan the photo a second time in the reader's main language and use that scan's name for the same box? This tool measures both on real photos, so the answer can be checked again whenever Mirage improves.
 
-It compares, per pair (learning → main language: de→pt, de→en, de→fr, fr→pt, fr→en, pl→pt, pl→en):
+It compares, per pair (learning → main language: de→en, de→fr, fr→en, fr→de, pl→en, pl→de; main languages are ones Mirage writes, so the second scan needs no glossary to read):
 
 - **A. Glossary only:** what the app does today: exact word → its plural's word → ≈ head (compound ending, phrase head) → EN stand-in → Look up.
-- **B. Second scan in the main language:** match the boxes; if the second name is one of the learning word's Wiktionary senses, show it, else fall back to A. Mirage can't write Portuguese (its `pt` tag returns vague English: "person", "container"), so for pt the second scan is English mapped through the English glossary. **B-any** uses the second name whenever a box matches.
+- **B. Second scan in the main language:** the order is (1) the normal scan in the learning language, (2) a second scan of the same photo in the main language, (3) each object paired with the second scan's box at the same spot, (4) the second scan's name shown when it is one of the learning word's Wiktionary senses (the glossary is the referee), (5) otherwise A. **B-any** shows the second name whenever a box matches, with no referee.
 - **C. Steered second scan:** like B, with every candidate sense of the photo's words passed as Mirage `keywords`. **C-any** as B-any.
 - **D. Tap-only:** A, plus a steered scan with only that word's senses, for words with several Wiktionary senses (what a tap would trigger).
 
@@ -41,9 +41,9 @@ Scans run one at a time and are cached in `$WORK/cache/<model sha>/<photo>/<lang
 
 ## The reference set
 
-`reference.tsv` holds, for every object Mirage named in de, fr and pl on the 50 photos, whether the name fits the object (`ok`: `y`, `vague`, `n`) and the accepted translations of that word in pt, en and (for de) fr, `|`-separated. Rows are keyed by photo, learning language, word and box, so they still apply to a new model where it gives the same word at the same spot.
+`reference.tsv` holds, for every object Mirage named in de, fr and pl on the 50 photos, whether the name fits the object (`ok`: `y`, `vague`, `n`) and the accepted translations of that word in en, fr (for de rows) and de (for fr and pl rows), `|`-separated. A pt column from the first round is kept but not scored. Rows are keyed by photo, learning language, word and box, so they still apply to a new model where it gives the same word at the same spot.
 
-**How it was labelled:** `bench.py sheets` draws each photo with numbered boxes and a sheet of padded crops. AI agents (Claude, a vision model) labelled each row from those images and the word, following `LABELLING.md`, in five batches of ten photos, without seeing the glossary's answer. European Portuguese throughout. A human spot-check is still welcome: fix a row, and the next `score` uses it.
+**How it was labelled:** `bench.py sheets` draws each photo with numbered boxes and a sheet of padded crops. AI agents (Claude, a vision model) labelled each row from those images and the word, following `LABELLING.md`, in five batches of ten photos, without seeing the glossary's answer; a second pass added de from the word, the chosen English sense and the crops. A human spot-check is still welcome: fix a row, and the next `score` uses it.
 
 **Mirage's own errors** (`ok` = `n`: a cat called Hund, a bucket called Boden) are scored as `misnamed` and kept out of the translation correctness, since no translation step can fix them.
 

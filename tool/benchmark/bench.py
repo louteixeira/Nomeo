@@ -26,9 +26,9 @@ import lexicon  # noqa: E402
 from scan import Scanner, best_match, iou  # noqa: E402
 
 LEARN = ["de", "fr", "pl"]
-PAIRS = [("de", "pt"), ("de", "en"), ("de", "fr"), ("fr", "pt"), ("fr", "en"),
-         ("pl", "pt"), ("pl", "en")]
-MIRAGE_LANGS = {"en", "de", "fr", "es", "it", "nl", "pl"}
+# Main languages Mirage writes itself, so the second scan is in the main
+# language and needs no glossary to read.
+PAIRS = [("de", "en"), ("de", "fr"), ("fr", "en"), ("fr", "de"), ("pl", "en"), ("pl", "de")]
 IOUS = [0.5, 0.7]
 MATCH_IOU = 0.5  # what the pipelines use to pair boxes
 CLUSTER_IOU = 0.85  # same physical object across the learning-language scans
@@ -64,12 +64,6 @@ def images(work):
     return [os.path.join(work, "img", i + ".jpg") for i in ids]
 
 
-def second_lang(main, supported):
-    """The language of the second scan: the main language when Mirage writes
-    it, else English, mapped through the glossary."""
-    return main if main in supported else "en"
-
-
 class Bench:
     def __init__(self, args):
         self.work = os.path.abspath(os.path.expanduser(args.work))
@@ -82,7 +76,6 @@ class Bench:
         self.g = {l: lexicon.Glossary(l, os.path.join(gdir, f"{l}.tsv.gz"))
                   for l in ["de", "fr", "pl", "en"]}
         self.senses = lexicon.Senses(os.path.join(self.work, "glossary-cache"), self.g)
-        self._supported = None
 
     def log(self, *a):
         print(*a, file=sys.stderr, flush=True)
@@ -91,17 +84,6 @@ class Bench:
 
     def plain(self, img, lang):
         return self.scanner.scan(img, lang)
-
-    def supported(self):
-        """Main languages Mirage writes: its own, plus Portuguese once most
-        names a scan tagged pt gives on the first three photos are not English
-        words (the current model accepts the tag but writes vague English:
-        person, container)."""
-        if self._supported is None:
-            names = [o["name"] for i in self.images[:3] for o in self.plain(i, "pt")["objects"]]
-            english = sum(self.g["en"].lemma(n) is not None for n in names)
-            self._supported = MIRAGE_LANGS | ({"pt"} if names and english < len(names) / 2 else set())
-        return self._supported
 
     def photo_keywords(self, img, learn, into):
         """C's keywords: every candidate sense of every object in the photo."""
@@ -116,12 +98,11 @@ class Bench:
     def jobs(self):
         """Every scan, in the order the steps need them: plain, steered per
         photo, steered per tapped ambiguous word."""
-        sup = self.supported()
-        langs = sorted(set(LEARN) | {second_lang(m, sup) for _, m in PAIRS})
+        langs = sorted(set(LEARN) | {m for _, m in PAIRS})
         for img in self.images:
             for lang in langs:
                 yield img, lang, None
-        seconds = sorted({(l, second_lang(m, sup)) for l, m in PAIRS})
+        seconds = sorted(set(PAIRS))
         for img in self.images:
             for learn, into in seconds:
                 yield img, into, self.photo_keywords(img, learn, into)
@@ -218,7 +199,7 @@ class Bench:
 
     def reference(self):
         """(photo, learning language, word) -> [{"bbox", "ok": y|vague|n,
-        "pt"|"en"|"fr": {accepted translations}}], from reference.tsv."""
+        "pt"|"en"|"fr"|"de": {accepted translations}}], from reference.tsv."""
         ref = collections.defaultdict(list)
         if not os.path.exists(REFERENCE):
             return ref
@@ -230,7 +211,7 @@ class Bench:
             ref[r["photo"], r["learn"], r["word"]].append({
                 "bbox": [int(x) for x in r["bbox"].split(",")], "ok": r["ok"].strip(),
                 **{m: {lexicon.norm(w) for w in r.get(m, "").split("|") if w.strip()}
-                   for m in ["pt", "en", "fr"]}})
+                   for m in ["pt", "en", "fr", "de"]}})
         return ref
 
     def label(self, r, ref):
@@ -248,46 +229,37 @@ class Bench:
         os.makedirs(os.path.dirname(out), exist_ok=True)
         n = 0
         with open(out, "w", encoding="utf-8") as f:
-            f.write("photo\tobject\tbbox\tlearn\tword\tok\tpt\ten\tfr\tnote\n")
+            f.write("photo\tobject\tbbox\tlearn\tword\tok\tpt\ten\tfr\tnote\tde\n")
             for img in self.images:
                 stem = os.path.basename(img)[:-4]
                 for c in self.clusters(img):
                     for l, w in c["names"].items():
                         o = self.plain(img, l)["objects"][c["index"][l]]
                         if not self.label({"photo": stem, "learn": l, "word": w, "bbox": o["bbox"]}, ref):
-                            f.write(f"{stem}\t{c['id']}\t{','.join(map(str, o['bbox']))}\t{l}\t{w}\t\t\t\t\t\n")
+                            f.write(f"{stem}\t{c['id']}\t{','.join(map(str, o['bbox']))}\t{l}\t{w}\t\t\t\t\t\t\n")
                             n += 1
         self.log(f"{n} unlabelled rows in {out}")
 
-    def map_second(self, name, scan_lang, into):
-        """A second-scan name in [into]: itself when the scan was in [into],
-        else through the English glossary (exact or plural only)."""
-        if scan_lang == into:
-            return name
-        t, level = self.g[scan_lang].lookup(name, into)
-        return t if level in ("exact", "base") else None
-
-    def agrees(self, learn, word, name, scan_lang, into):
-        """Whether a second-scan name is one of [word]'s senses."""
+    def agrees(self, learn, word, name, into):
+        """Whether a second-scan name (in [into]) is one of [word]'s
+        Wiktionary senses: the glossary is the referee."""
         senses = self.senses.english(learn, word)
-        if scan_lang == "en":
+        if into == "en":
             return lexicon.norm(name) in senses
-        # A scan in another main language: its English, or the glossary's own
+        # Another main language: the name's English, or the glossary's own
         # translation of the word into it.
-        en, level = self.g[scan_lang].lookup(name, "en")
+        en, level = self.g[into].lookup(name, "en")
         mine, _ = self.g[learn].lookup(word, into)
         return bool((en and lexicon.norm(en) in senses) or (mine and lexicon.norm(mine) == lexicon.norm(name)))
 
     def score(self):
-        sup = self.supported()
         ref = self.reference()
         rows = []  # one per (pair, photo, object)
         for img in self.images:
             stem = os.path.basename(img)[:-4]
             for learn, into in PAIRS:
-                sl = second_lang(into, sup)
-                plain2 = self.plain(img, sl)["objects"]
-                steer2 = self.scanner.scan(img, sl, self.photo_keywords(img, learn, sl))["objects"]
+                plain2 = self.plain(img, into)["objects"]
+                steer2 = self.scanner.scan(img, into, self.photo_keywords(img, learn, into))["objects"]
                 for i, o in enumerate(self.plain(img, learn)["objects"]):
                     w = o["name"]
                     a_text, a_level = self.g[learn].lookup(w, into)
@@ -303,23 +275,21 @@ class Bench:
                         m, s = best_match(o["bbox"], objs)
                         name = m["name"] if m and s >= MATCH_IOU else None
                         r[key + "_name"] = name
-                        ok = bool(name) and self.agrees(learn, w, name, sl, into)
+                        ok = bool(name) and self.agrees(learn, w, name, into)
                         r[key + "_agree"] = ok
-                        mapped = self.map_second(name, sl, into) if name else None
-                        r[key] = (mapped, "scan") if ok and mapped else (a_text, a_level)
-                        r[key + "-any"] = (mapped, "scan") if mapped else (a_text, a_level)
+                        r[key] = (name, "scan") if ok else (a_text, a_level)
+                        r[key + "-any"] = (name, "scan") if name else (a_text, a_level)
                     if amb:
-                        tap = self.scanner.scan(img, sl, self.tap_keywords(learn, w, sl))
+                        tap = self.scanner.scan(img, into, self.tap_keywords(learn, w, into))
                         m, s = best_match(o["bbox"], tap["objects"])
                         name = m["name"] if m and s >= MATCH_IOU else None
-                        ok = bool(name) and self.agrees(learn, w, name, sl, into)
-                        mapped = self.map_second(name, sl, into) if name else None
-                        r["D"] = (mapped, "scan") if ok and mapped else (a_text, a_level)
+                        ok = bool(name) and self.agrees(learn, w, name, into)
+                        r["D"] = (name, "scan") if ok else (a_text, a_level)
                         r["D_name"], r["D_agree"] = name, ok
                     else:
                         r["D"] = (a_text, a_level)
                     rows.append(r)
-        res = self.summarise(rows, ref, sup)
+        res = self.summarise(rows, ref)
         out = os.path.join(self.work, "results", self.scanner.model_sha[:16])
         os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, "results.json"), "w", encoding="utf-8") as f:
@@ -356,20 +326,19 @@ class Bench:
         want = {fold(w) for w in lab[r["into"]]}
         if fold(text) in want:
             return "correct"
-        # "≈ frame" for a photo frame: the app marks it partial, and it is.
-        if level == "head" and any(fold(text) in w.split() or fold(text) in w for w in want):
+        # "≈ frame" for a photo frame, or a scan's "helmet" for a racing
+        # helmet: the right thing, said more generally.
+        if level in ("head", "scan") and any(fold(text) in w.split() or fold(text) in w for w in want):
             return "partial"
         return "wrong"
 
-    def summarise(self, rows, ref, sup):
+    def summarise(self, rows, ref):
         by_pair = collections.defaultdict(list)
         for r in rows:
             by_pair[r["learn"] + "→" + r["into"]].append(r)
         pairs = list(by_pair)
         res = {"model_sha256": self.scanner.model_sha, "photos": len(self.images),
-               "pairs": pairs, "match_iou": MATCH_IOU, "second_scan_language":
-               {p: second_lang(p.split("→")[1], sup) for p in pairs},
-               "mirage_writes_pt": "pt" in sup, "pipelines": DESCRIBE}
+               "pairs": pairs, "match_iou": MATCH_IOU, "pipelines": DESCRIBE}
         res["objects"] = {p: len(v) for p, v in by_pair.items()}
         res["box_mismatch"] = {p: {f"{t}": [sum(not r[f"box{t}"] for r in v), len(v)] for t in IOUS}
                                for p, v in by_pair.items()}
@@ -405,7 +374,7 @@ class Bench:
             amb[l] = {"names": len(names),
                       "ambiguous_names": len({r["word"] for r in v if r["ambiguous"]}),
                       "objects": len(v), "ambiguous_objects": sum(r["ambiguous"] for r in v),
-                      "ambiguous_in_pt": sum(self.ambiguous_in(l, r["word"], "pt") for r in v)}
+                      "ambiguous_in_main": sum(self.ambiguous_in(l, r["word"], "de" if l != "de" else "fr") for r in v)}
         res["ambiguous"] = amb
         # Mirage's own misnamings, from the reference.
         mis = {}
@@ -438,8 +407,7 @@ class Bench:
             for lang in sorted(set(LEARN) | {"en"}):
                 lat[lang].append(self.plain(img, lang)["ms"])
             for learn, into in PAIRS:
-                sl = second_lang(into, sup)
-                steered[sl].append(self.scanner.scan(img, sl, self.photo_keywords(img, learn, sl))["ms"])
+                steered[into].append(self.scanner.scan(img, into, self.photo_keywords(img, learn, into))["ms"])
 
         def stats(xs):
             xs = sorted(xs)
@@ -461,9 +429,8 @@ class Bench:
             return f"{a / b:.0%} ({a}/{b})" if b else "–"
         L = [f"# Translation benchmark", "",
              f"Mirage `{res['model_sha256'][:16]}`, {res['photos']} photos. "
-             f"Boxes are paired at IoU ≥ {res['match_iou']}. Mirage writes Portuguese: "
-             f"{'yes' if res['mirage_writes_pt'] else 'no'}, so pt's second scan is in "
-             f"{res['second_scan_language'].get('de→pt', 'en')} and mapped through the glossary.", ""]
+             f"Boxes are paired at IoU ≥ {res['match_iou']}. Main languages are ones Mirage writes, "
+             "so the second scan is in the main language itself.", ""]
         L += ["## Pipelines", ""] + [f"- **{k}:** {v}" for k, v in res["pipelines"].items()] + [""]
         L += ["## Box mismatch (objects with no box at the same spot in the second scan)", "",
               "| pair | objects | IoU 0.5 | IoU 0.7 | steered, IoU 0.5 | steered, IoU 0.7 |", "|---|---|---|---|---|---|"]
@@ -506,10 +473,10 @@ class Bench:
             for k, n in res["b_vs_a"][p].items():
                 L.append(f"| {p} | {k} | {n} |")
         L += ["", "## Ambiguous words (several Wiktionary senses)", "",
-              "| learning | names | ambiguous names | objects | ambiguous objects | senses differ in pt |", "|---|---|---|---|---|---|"]
+              "| learning | names | ambiguous names | objects | ambiguous objects | senses differ in de (fr for de) |", "|---|---|---|---|---|---|"]
         for l, a in res["ambiguous"].items():
             L.append(f"| {l} | {a['names']} | {pct(a['ambiguous_names'], a['names'])} | {a['objects']} | "
-                     f"{pct(a['ambiguous_objects'], a['objects'])} | {pct(a['ambiguous_in_pt'], a['objects'])} |")
+                     f"{pct(a['ambiguous_objects'], a['objects'])} | {pct(a['ambiguous_in_main'], a['objects'])} |")
         L += ["", "## Mirage's own naming (reference)", "",
               "| learning | right (y) | vague | wrong (n) | unlabelled |", "|---|---|---|---|---|"]
         for l, d in res["mirage_naming"].items():
