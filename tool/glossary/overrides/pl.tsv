@@ -65,6 +65,7 @@ beczka	barrel	Fass	tonneau	barril	botte	vat	FIX: barrel
 berek	tag	Fangen	chat	pillapilla	acchiapparello	tikkertje	tag (children's game)
 beret	beret	Baskenmütze	béret	boina	basco	baret	FIX: beret
 bestia	beast	Bestie	bête	bestia	bestia	beest	beast
+betonowa podstawa	concrete base	Betonsockel	socle en béton	base de hormigón	base in cemento	betonnen voet	FIX: concrete base (benchmark)
 białas	whitey	Bleichgesicht	visage pâle	-	-	bleekscheet	FIX: white person (slang)
 biblioteczka	bookcase	Bücherregal	bibliothèque	estantería	libreria	boekenkast	bookcase
 biblioteka	library	Bibliothek	bibliothèque	biblioteca	biblioteca	bibliotheek	library
@@ -171,6 +172,7 @@ czapka	beanie	Mütze	bonnet	gorro	berretto	muts	FIX: knitted hat / soft cap
 czapla	heron	Reiher	héron	garza	airone	reiger	heron
 czara	bowl	Schale	coupe	copa	coppa	schaal	FIX: bowl, goblet
 czarna jagoda	bilberry	Heidelbeere	myrtille	arándano	mirtillo	bosbes	FIX: bilberry (berry)
+czarna mat	black mat	schwarze Matte	tapis noir	estera negra	tappetino nero	zwarte mat	FIX: black mat (benchmark; Mirage writes mat for mata)
 czarna owca	black sheep	schwarzes Schaf	mouton noir	oveja negra	pecora nera	zwart schaap	black sheep (person)
 czarownica	witch	Hexe	sorcière	bruja	strega	heks	FIX: witch
 czasopismo	magazine	Zeitschrift	magazine	revista	rivista	tijdschrift	FIX: magazine, periodical
@@ -239,6 +241,7 @@ dzięcioł	woodpecker	Specht	pic	pájaro carpintero	picchio	specht	woodpecker
 dzklory		-	-	-	-	-	gibberish
 dzwon	bell	Glocke	cloche	campana	campana	klok	FIX: large bell
 dzwonek	bell	Klingel	sonnette	timbre	campanello	bel	FIX: small bell, doorbell
+dłoń	hand	Hand	main	mano	mano	hand	FIX: hand (benchmark)
 długopis	ballpoint pen	Kugelschreiber	stylo à bille	bolígrafo	penna a sfera	balpen	FIX: ballpoint pen
 dłuto	chisel	Meißel	ciseau	formón	scalpello	beitel	FIX: chisel
 dźwig	crane	Kran	grue	grúa	gru	hijskraan	FIX: crane (machine)
@@ -670,6 +673,7 @@ maszyna do pisania	typewriter	Schreibmaschine	machine à écrire	máquina de esc
 maszyna do szycia	sewing machine	Nähmaschine	machine à coudre	máquina de coser	macchina da cucire	naaimachine	sewing machine
 masło	butter	Butter	beurre	mantequilla	burro	boter	butter
 masło orzechowe	peanut butter	Erdnussbutter	beurre de cacahuète	crema de cacahuete	burro di arachidi	pindakaas	FIX: peanut butter
+mat	mat	Matte	tapis	estera	tappetino	mat	FIX: mat, the object (Mirage writes mat for mata; checkmate is not something a camera sees)
 mata	mat	Matte	tapis	esterilla	tappetino	mat	FIX: floor/exercise mat
 materac	mattress	Matratze	matelas	colchón	materasso	matras	mattress
 matryca	mould	Matrize	matrice	matriz	matrice	matrijs	FIX: mould, die
@@ -725,6 +729,7 @@ myszka	mouse	Maus	souris	ratón	mouse	muis	FIX: computer mouse
 mówca	speaker	Redner	orateur	orador	oratore	spreker	FIX: speaker, orator
 mówiący	speaker	Sprecher	locuteur	hablante	parlante	spreker	FIX: person speaking
 mężczyzna	man	Mann	homme	hombre	uomo	man	adult man
+młoda dziewczyna	young girl	junges Mädchen	jeune fille	chica joven	ragazza	jong meisje	FIX: young girl (benchmark; not panna młoda, bride)
 młode	young animal	Jungtier	petit	cría	cucciolo	jong	FIX: young of an animal
 młot	hammer	Hammer	marteau	martillo	martello	hamer	hammer (tool)
 młotek	hammer	Hammer	marteau	martillo	martello	hamer	hammer (tool)
@@ -843,7 +848,7 @@ papieros	cigarette	Zigarette	cigarette	cigarrillo	sigaretta	sigaret	cigarette
 papryka	bell pepper	Paprika	poivron	pimiento	peperone	paprika	FIX: bell pepper
 papuga	parrot	Papagei	perroquet	papagayo	pappagallo	papegaai	parrot
 paragon	receipt	Kassenbon	ticket de caisse	recibo	scontrino	bonnetje	FIX: till receipt
-parasol	umbrella	Regenschirm	parapluie	paraguas	ombrello	paraplu	FIX: umbrella
+parasol	umbrella	Schirm	parasol	sombrilla	ombrellone	parasol	FIX: umbrella, parasol (benchmark: beach umbrellas)
 parasolka	umbrella	Regenschirm	parapluie	paraguas	ombrello	paraplu	FIX: umbrella
 parka	parka	Parka	parka	parka	parka	parka	FIX: parka jacket
 partactwo	botch job	Pfusch	travail bâclé	chapuza	pasticcio	knoeiwerk	FIX: botched work
@@ -1015,6 +1020,7 @@ radiowóz	police car	Streifenwagen	voiture de police	coche patrulla	volante	poli
 rajstopy	tights	Strumpfhose	collant	medias	collant	panty	FIX: tights, pantyhose
 rak	crayfish	Flusskrebs	écrevisse	cangrejo de río	gambero di fiume	rivierkreeft	FIX: crayfish (visible sense; also cancer)
 rakieta	rocket	Rakete	fusée	cohete	razzo	raket	FIX: rocket (vehicle)
+rakieta tenisowa	tennis racket	Tennisschläger	raquette de tennis	raqueta de tenis	racchetta da tennis	tennisracket	FIX: tennis racket (benchmark)
 rama	frame	Rahmen	cadre	marco	cornice	lijst	FIX: picture frame
 rama na zdjęcie	picture frame	Bilderrahmen	cadre photo	marco de fotos	cornice portafoto	fotolijst	FIX: picture frame (benchmark)
 ramiączko	shoulder strap	Träger	bretelle	tirante	spallina	schouderbandje	FIX: garment shoulder strap
@@ -1141,6 +1147,7 @@ spiker	announcer	Sprecher	présentateur	locutor	annunciatore	omroeper	FIX: annou
 spinacz	paper clip	Büroklammer	trombone	clip	graffetta	paperclip	FIX: paper clip
 spinka	hair clip	Haarspange	barrette	horquilla	fermaglio	haarspeld	FIX: hair clip
 spodek	saucer	Untertasse	soucoupe	platillo	piattino	schoteltje	FIX: saucer
+spodenki	shorts	kurze Hose	short	pantalones cortos	pantaloncini	korte broek	FIX: shorts (benchmark)
 spodnie	trousers	Hose	pantalon	pantalón	pantaloni	broek	FIX: trousers
 spotkanie	meeting	Treffen	réunion	reunión	riunione	vergadering	FIX: meeting
 spray	spray	Spray	spray	espray	spray	spuitbus	FIX: aerosol spray
@@ -1237,6 +1244,7 @@ słońce	sun	Sonne	soleil	sol	sole	zon	sun
 słuchawka	earphone	Ohrhörer	écouteur	auricular	auricolare	oortje	FIX: earphone
 słup	pole	Mast	poteau	poste	palo	paal	FIX: pole, post
 słup energetyczny	power pole	Strommast	poteau électrique	poste eléctrico	palo elettrico	elektriciteitspaal	FIX: utility/power pole
+słupek	post	Pfosten	poteau	poste	paletto	paal	FIX: post, small pole (benchmark)
 słój	jar	Einmachglas	bocal	tarro	barattolo	pot	FIX: jar (camera sense; tree ring is the other)
 tabela	table	Tabelle	tableau	tabla	tabella	tabel	table of data
 tablet	tablet	Tablet	tablette	tableta	tablet	tablet	FIX: tablet computer
@@ -1267,6 +1275,7 @@ tequila	tequila	Tequila	tequila	tequila	tequila	tequila	FIX: tequila
 termometr	thermometer	Thermometer	thermomètre	termómetro	termometro	thermometer	FIX: thermometer
 termostat	thermostat	Thermostat	thermostat	termostato	termostato	thermostaat	FIX: thermostat
 tiara	tiara	Tiara	diadème	tiara	tiara	tiara	FIX: tiara
+tkanina	fabric	Stoff	tissu	tela	tessuto	stof	FIX: fabric, cloth (benchmark)
 tkanka	tissue	Gewebe	tissu	tejido	tessuto	weefsel	tissue (biology)
 toaleta	toilet	Toilette	toilettes	baño	bagno	toilet	FIX: toilet, lavatory
 toaletka	dressing table	Schminktisch	coiffeuse	tocador	toeletta	kaptafel	FIX: dressing table

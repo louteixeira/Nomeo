@@ -24,7 +24,7 @@ const _mirage =
 
 /// A GitHub Release of this repository holding the glossaries built by
 /// tool/glossary/build.py (see tool/glossary/README.md to publish a new one).
-const glossaryRelease = 'glossary-20261226b';
+const glossaryRelease = 'glossary-20261226c';
 const _glossary =
     'https://github.com/louteixeira/Nomeo/releases/download/'
     '$glossaryRelease';
@@ -49,13 +49,13 @@ final files = <String, (String, String)>{
     '4249a0f7515272ff76b9414bec17d7e7daf84b15b66c7fb4f17fce1e66f9f237',
   ),
   for (final (lang, sha) in const [
-    ('de', 'c93bbd64c95f598d6dbcf586d4df8386f0bc5381ebfc10da97e2b77ac954e646'),
+    ('de', '7ca07bbb41ef558426ad786a45be7c7c88af0767bc1c5bd3a085d8da695d2089'),
     ('en', '0522b7d21fef1862732c700fc49b300a9cce04330fffbb331818b2ccee40632c'),
     ('es', '57a9f791bb8fb818ea509bda4424f595e35ac1b08ea7b733f3809fde98452253'),
-    ('fr', '3288ea3e14d49445ad8fa981a87341ce2a0de75c78fecffe0757d1e58e5a34d3'),
+    ('fr', '6f4081f9132aaf4a2415585a33a3a9d23a7fb31c65c79a4d146b1b17936d958d'),
     ('it', 'b6d3a832082840d1e173c9cc9d582dbef51ab7f4c35cb03dd0e9d9db7c88a992'),
     ('nl', 'ca6e762e6700270ad0a4f9b3bb7e7291dfa0dbe21121a45da6a7234926a69a56'),
-    ('pl', '72ac7bc13a7c2f2867bd3dd11b4ea16d8051599279a539a05abaaef3d086b7d4'),
+    ('pl', '622b239b90e26e2d51250ccb7b3eecae442b24d98f3a18edfa0584a804bd1be6'),
   ])
     'assets/glossary/$lang.tsv.gz': ('$_glossary/$lang.tsv.gz', sha),
 };

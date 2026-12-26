@@ -2,7 +2,7 @@
 
 50 random checked words per learning language (seed 2026), from `tool/glossary/overrides/`. Report a wrong cell by word and column.
 
-## German (1511 checked)
+## German (1512 checked)
 
 | word | sense | en | fr | es | it | nl | pl |
 |---|---|---|---|---|---|---|---|
@@ -47,17 +47,17 @@
 | **Speise** | dish, food | dish | plat | plato | piatto | gerecht | potrawa |
 | **Squash** | squash (sport) | squash | squash | squash | squash | squash | squash |
 | **Strahl** | beam, ray of light | beam | rayon | rayo | raggio | straal | promień |
-| **Stuhl** | chair | chair | chaise | silla | sedia | stoel | krzesło |
-| **Teig** | dough | dough | pâte | masa | impasto | deeg | ciasto |
-| **Tier** | animal | animal | animal | animal | animale | dier | zwierzę |
-| **Toaster** | toaster | toaster | grille-pain | tostadora | tostapane | broodrooster | toster |
-| **Vase** | vase | vase | vase | jarrón | vaso | vaas | wazon |
-| **Vermögen** | wealth, assets | wealth | fortune | fortuna | patrimonio | vermogen | majątek |
-| **Wassermelone** | watermelon | watermelon | pastèque | sandía | anguria | watermeloen | arbuz |
-| **Zange** | pliers | pliers | pince | alicates | pinza | tang | szczypce |
-| **Zielscheibe** | shooting target | target | cible | diana | bersaglio | schietschijf | tarcza |
+| **Stube** | living room | living room | salon | salón | soggiorno | woonkamer | salon |
+| **Tee** | tea | tea | thé | té | tè | thee | herbata |
+| **Thread** | thread of messages | thread | fil de discussion | hilo | discussione | draad | wątek |
+| **Toast** | toasted bread | toast | pain grillé | tostada | pane tostato | toast | tost |
+| **Van** | van (vehicle) | van | camionnette | furgoneta | furgone | bestelwagen | furgonetka |
+| **Verkehrszeichen** | road sign | road sign | panneau de signalisation | señal de tráfico | segnale stradale | verkeersbord | znak drogowy |
+| **Wasserleitung** | water pipe | water pipe | conduite d'eau | tubería de agua | tubatura dell'acqua | waterleiding | rura wodociągowa |
+| **Zahnstocher** | toothpick | toothpick | cure-dent | palillo | stuzzicadenti | tandenstoker | wykałaczka |
+| **Ziel** | goal, aim | goal | but | objetivo | obiettivo | doel | cel |
 
-## French (1517 checked)
+## French (1518 checked)
 
 | word | sense | en | de | es | it | nl | pl |
 |---|---|---|---|---|---|---|---|
@@ -109,8 +109,8 @@
 | **tong** | flip-flop | flip-flop | Flipflop | chancla | infradito | teenslipper | japonki |
 | **tracteur** | tractor | tractor | Traktor | tractor | trattore | tractor | traktor |
 | **variation** | variation | variation | Variation | variación | variazione | variatie | zmiana |
-| **écharpe** | scarf | scarf | Schal | bufanda | sciarpa | sjaal | szalik |
-| **épingle à linge** | clothes peg | clothes peg | Wäscheklammer | pinza de tender | molletta | wasknijper | klamerka do bielizny |
+| **échappatoire** | way out, loophole | loophole | Ausweg | escapatoria | scappatoia | uitweg | wyjście awaryjne |
+| **épingle à cheveux** | hairpin | hairpin | Haarnadel | horquilla | forcina | haarspeld | szpilka do włosów |
 
 ## Spanish (1513 checked)
 
@@ -277,60 +277,60 @@
 | **yoghurt** | yogurt | yogurt | Joghurt | yaourt | yogur | yogurt | jogurt |
 | **zegel** | seal | seal | Siegel | sceau | sello | sigillo | pieczęć |
 
-## Polish (1524 checked)
+## Polish (1533 checked)
 
 | word | sense | en | de | fr | es | it | nl |
 |---|---|---|---|---|---|---|---|
 | **akumulator** | rechargeable/car battery | battery | Akku | batterie | batería | batteria | accu |
 | **autobus** | bus | bus | Bus | autobus | autobús | autobus | bus |
-| **ciężarówka** | truck, lorry | truck | Lastwagen | camion | camión | camion | vrachtwagen |
-| **czajnik** | kettle | kettle | Wasserkocher | bouilloire | hervidor | bollitore | waterkoker |
-| **danie** | dish of food | dish | Gericht | plat | plato | piatto | gerecht |
-| **drabina** | ladder | ladder | Leiter | échelle | escalera | scala | ladder |
-| **drukarz** | printer (person) | printer | Drucker | imprimeur | impresor | tipografo | drukker |
-| **dzida** | spear | spear | Speer | lance | lanza | lancia | speer |
-| **fajka** | tobacco pipe | pipe | Pfeife | pipe | pipa | pipa | pijp |
-| **generator** | electric generator | generator | Generator | générateur | generador | generatore | generator |
-| **kasa** | checkout, cash desk | checkout | Kasse | caisse | caja | cassa | kassa |
-| **klamka** | door handle | door handle | Türklinke | poignée de porte | picaporte | maniglia | deurklink |
-| **kolumna** | column, pillar | column | Säule | colonne | columna | colonna | zuil |
-| **kostka** | die for games | die | Würfel | dé | dado | dado | dobbelsteen |
-| **lampa** | lamp | lamp | Lampe | lampe | lámpara | lampada | lamp |
-| **lampa sufitowa** | ceiling light | ceiling light | Deckenleuchte | plafonnier | lámpara de techo | plafoniera | plafondlamp |
-| **latarnia** | street lamp | street lamp | Straßenlaterne | lampadaire | farola | lampione | lantaarnpaal |
-| **malina** | raspberry | raspberry | Himbeere | framboise | frambuesa | lampone | framboos |
-| **marker** | marker pen | marker | Filzstift | marqueur | rotulador | pennarello | stift |
-| **miód pszczeli** | honey | honey | Honig | miel | miel | miele | honing |
-| **muffin** | muffin (cake) | muffin | Muffin | muffin | muffin | muffin | muffin |
-| **nagrobek** | gravestone | gravestone | Grabstein | pierre tombale | lápida | lapide | grafsteen |
-| **obudowa** | enclosure of a device | casing | Gehäuse | boîtier | carcasa | involucro | behuizing |
-| **owoc** | fruit | fruit | Frucht | fruit | fruta | frutto | vrucht |
-| **perła** | pearl | pearl | Perle | perle | perla | perla | parel |
-| **pocisk** | bullet, projectile | bullet | Kugel | balle | bala | proiettile | kogel |
-| **pokłon** | deep bow | bow | Verbeugung | révérence | reverencia | inchino | buiging |
-| **postać** | figure, form of a person | figure | Gestalt | figure | figura | figura | figuur |
-| **płyta** | slab, panel | slab | Platte | plaque | placa | lastra | plaat |
-| **pływalnia** | indoor swimming pool | swimming pool | Schwimmbad | piscine | piscina | piscina | zwembad |
-| **robot kuchenny** | food processor | food processor | Küchenmaschine | robot ménager | robot de cocina | robot da cucina | keukenmachine |
-| **ruszt** | grill grate | grill grate | Rost | grille | parrilla | griglia | grillrooster |
-| **ryj** | snout | snout | Schnauze | museau | hocico | grugno | snuit |
-| **silos** | silo (grain) | silo | Silo | silo | silo | silo | silo |
-| **smoczek** | baby's pacifier | pacifier | Schnuller | tétine | chupete | ciuccio | fopspeen |
-| **spodnie** | trousers | trousers | Hose | pantalon | pantalón | pantaloni | broek |
-| **spray** | aerosol spray | spray | Spray | spray | espray | spray | spuitbus |
-| **strój** | outfit, attire | outfit | Kleidung | tenue | traje | abito | outfit |
-| **szczur** | rat | rat | Ratte | rat | rata | ratto | rat |
-| **słoń** | elephant | elephant | Elefant | éléphant | elefante | elefante | olifant |
-| **telefon komórkowy** | mobile phone | mobile phone | Handy | téléphone portable | teléfono móvil | cellulare | mobiele telefoon |
-| **torebka** | handbag | handbag | Handtasche | sac à main | bolso | borsetta | handtas |
-| **uchwyt** | handle, grip | handle | Griff | poignée | asa | manico | handvat |
-| **van** | van | van | Transporter | fourgonnette | furgoneta | furgone | bestelwagen |
-| **wahadłowiec** | space shuttle | space shuttle | Raumfähre | navette spatiale | transbordador espacial | space shuttle | spaceshuttle |
-| **wódka** | vodka | vodka | Wodka | vodka | vodka | vodka | wodka |
-| **zad** | animal's rump | rump | Kruppe | croupe | grupa | groppa | achterwerk |
-| **zmywarka** | dishwasher | dishwasher | Spülmaschine | lave-vaisselle | lavavajillas | lavastoviglie | vaatwasser |
-| **ściana z cegieł** | brick wall | brick wall | Backsteinmauer | mur de briques | pared de ladrillo | muro di mattoni | bakstenen muur |
-| **śrubokręt** | screwdriver | screwdriver | Schraubenzieher | tournevis | destornillador | cacciavite | schroevendraaier |
+| **cięcie** | cut | cut | Schnitt | coupe | corte | taglio | snede |
+| **cytryna** | lemon (fruit) | lemon | Zitrone | citron | limón | limone | citroen |
+| **czubek** | tip, end | tip | Spitze | bout | punta | punta | punt |
+| **donut** | doughnut | doughnut | Donut | donut | dónut | ciambella | donut |
+| **dron** | drone | drone | Drohne | drone | dron | drone | drone |
+| **dziadek do orzechów** | nutcracker | nutcracker | Nussknacker | casse-noix | cascanueces | schiaccianoci | notenkraker |
+| **dżem** | jam | jam | Marmelade | confiture | mermelada | marmellata | jam |
+| **gazeta** | newspaper | newspaper | Zeitung | journal | periódico | giornale | krant |
+| **kartofel** | potato | potato | Kartoffel | pomme de terre | patata | patata | aardappel |
+| **kita** | bushy tail | tail | Schwanz | queue | cola | coda | staart |
+| **kolczyk** | earring | earring | Ohrring | boucle d'oreille | pendiente | orecchino | oorbel |
+| **kosmetyka** | beauty care | cosmetics | Kosmetik | cosmétique | cosmética | cosmesi | cosmetica |
+| **lalka** | doll | doll | Puppe | poupée | muñeca | bambola | pop |
+| **lalunia** | pretty but empty-headed woman | bimbo | Tussi | bimbo | muñequita | bambolina | barbie |
+| **lasagne** | lasagna | lasagna | Lasagne | lasagne | lasaña | lasagna | lasagne |
+| **majtek** | ship's boy, deckhand | deckhand | Schiffsjunge | mousse | grumete | mozzo | scheepsjongen |
+| **marchewka** | carrot | carrot | Karotte | carotte | zanahoria | carota | wortel |
+| **miotła** | broom | broom | Besen | balai | escoba | scopa | bezem |
+| **motocykl** | motorcycle | motorcycle | Motorrad | moto | moto | moto | motor |
+| **młotek** | hammer (tool) | hammer | Hammer | marteau | martillo | martello | hamer |
+| **obraz** | painting, picture on a wall | painting | Gemälde | tableau | cuadro | quadro | schilderij |
+| **osłona** | protective cover | cover | Abdeckung | protection | cubierta | copertura | afdekking |
+| **pelikan** | pelican | pelican | Pelikan | pélican | pelícano | pellicano | pelikaan |
+| **plecak** | backpack | backpack | Rucksack | sac à dos | mochila | zaino | rugzak |
+| **poker** | poker | poker | Poker | poker | póquer | poker | poker |
+| **popiersie** | bust (sculpture) | bust | Büste | buste | busto | busto | buste |
+| **płaszcz** | overcoat | coat | Mantel | manteau | abrigo | cappotto | jas |
+| **płetwa** | fish fin | fin | Flosse | nageoire | aleta | pinna | vin |
+| **rekord** | record achievement | record | Rekord | record | récord | primato | record |
+| **rożen** | roasting spit | spit | Spieß | broche | asador | spiedo | spit |
+| **runo** | sheep's fleece | fleece | Vlies | toison | vellón | vello | vacht |
+| **siatkówka** | volleyball | volleyball | Volleyball | volley-ball | voleibol | pallavolo | volleybal |
+| **skrzynka pocztowa** | mailbox, letterbox | letterbox | Briefkasten | boîte aux lettres | buzón | buca delle lettere | brievenbus |
+| **sowa** | owl | owl | Eule | hibou | búho | gufo | uil |
+| **spiker** | announcer, newsreader | announcer | Sprecher | présentateur | locutor | annunciatore | omroeper |
+| **strach na wróble** | scarecrow | scarecrow | Vogelscheuche | épouvantail | espantapájaros | spaventapasseri | vogelverschrikker |
+| **szalik** | scarf | scarf | Schal | écharpe | bufanda | sciarpa | sjaal |
+| **szyszka** | pine cone | pine cone | Zapfen | pomme de pin | piña | pigna | dennenappel |
+| **tarta** | tart | tart | Tarte | tarte | tarta | crostata | taart |
+| **tiara** | tiara | tiara | Tiara | diadème | tiara | tiara | tiara |
+| **tyczka** | vaulting pole | pole | Stab | perche | pértiga | asta | polsstok |
+| **ulga** | relief | relief | Erleichterung | soulagement | alivio | sollievo | opluchting |
+| **ustęp** | toilet, lavatory | toilet | Toilette | toilettes | retrete | gabinetto | wc |
+| **wycieraczka** | windscreen wiper | windshield wiper | Scheibenwischer | essuie-glace | limpiaparabrisas | tergicristallo | ruitenwisser |
+| **wózek inwalidzki** | wheelchair | wheelchair | Rollstuhl | fauteuil roulant | silla de ruedas | sedia a rotelle | rolstoel |
+| **łydka** | calf of the leg | calf | Wade | mollet | pantorrilla | polpaccio | kuit |
+| **śmietnik** | trash can | trash can | Mülltonne | poubelle | cubo de basura | bidone della spazzatura | vuilnisbak |
+| **żywność** | food | food | Lebensmittel | nourriture | comida | cibo | voedsel |
 
 ## English (1515 checked)
 

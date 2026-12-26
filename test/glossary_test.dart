@@ -131,6 +131,9 @@ void main() {
       expect(fr.translate('lampadaire', 'en')?.text, 'street lamp');
       expect(pl.translate('ręka', 'en')?.text, 'hand');
       expect(pl.translate('rama na zdjęcie', 'de')?.text, 'Bilderrahmen');
+      expect(pl.translate('rakieta tenisowa', 'en')?.text, 'tennis racket');
+      expect(pl.translate('mat', 'de')?.text, 'Matte');
+      expect(fr.translate('voie ferrée', 'de')?.text, 'Gleis');
     });
 
     for (final code in ['de', 'fr', 'es', 'it', 'nl', 'pl', 'en']) {
