@@ -18,6 +18,7 @@ import collections
 import json
 import os
 import statistics
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -73,7 +74,7 @@ class Bench:
         missing = [p for p in self.images if not os.path.exists(p)]
         if missing:
             sys.exit(f"{len(missing)} photos missing, e.g. {missing[0]}: see README.md")
-        gdir = os.path.join(self.work, args.glossary)
+        gdir = self.gdir = os.path.join(self.work, args.glossary)
         self.g = {l: lexicon.Glossary(l, os.path.join(gdir, f"{l}.tsv.gz"))
                   for l in ["de", "fr", "pl", "en"]}
         self.glossary_tag = os.path.basename(os.path.normpath(gdir))
@@ -254,8 +255,26 @@ class Bench:
         mine, _ = self.g[learn].lookup(word, into)
         return bool((en and lexicon.norm(en) in senses) or (mine and lexicon.norm(mine) == lexicon.norm(name)))
 
+    def app_rules(self):
+        """A and B as the app decides them: lib/translation.dart run by
+        rules.dart on every (pair, object) with the plain second scan."""
+        jobs = []
+        for img in self.images:
+            for learn, into in PAIRS:
+                second = [{"name": o["name"], "bbox": o["bbox"]} for o in self.plain(img, into)["objects"]]
+                for o in self.plain(img, learn)["objects"]:
+                    jobs.append(json.dumps({"learn": learn, "into": into, "word": o["name"],
+                                            "bbox": o["bbox"], "second": second}, ensure_ascii=False))
+        root = os.path.join(HERE, "..", "..")
+        out = subprocess.run(["dart", "run", "tool/benchmark/rules.dart", self.gdir], cwd=root,
+                             input="\n".join(jobs) + "\n", capture_output=True, text=True, check=True).stdout
+        answers = [json.loads(l) for l in out.splitlines() if l.strip()]
+        assert len(answers) == len(jobs), (len(answers), len(jobs))
+        return iter(answers)
+
     def score(self):
         ref = self.reference()
+        app = self.app_rules()
         rows = []  # one per (pair, photo, object)
         for img in self.images:
             stem = os.path.basename(img)[:-4]
@@ -264,7 +283,8 @@ class Bench:
                 steer2 = self.scanner.scan(img, into, self.photo_keywords(img, learn, into))["objects"]
                 for i, o in enumerate(self.plain(img, learn)["objects"]):
                     w = o["name"]
-                    a_text, a_level = self.g[learn].lookup(w, into)
+                    rule = next(app)
+                    a_text, a_level = rule["A"]
                     r = {"photo": stem, "learn": learn, "into": into, "word": w, "bbox": o["bbox"],
                          "object": self.cluster_of(img, learn, i), "A": (a_text, a_level)}
                     for t in IOUS:
@@ -273,14 +293,16 @@ class Bench:
                     amb = self.senses.ambiguous(learn, w)
                     r["ambiguous"] = amb
                     r["ambiguous_main"] = self.ambiguous_in(learn, w, into)
-                    for key, objs in [("B", plain2), ("C", steer2)]:
-                        m, s = best_match(o["bbox"], objs)
-                        name = m["name"] if m and s >= MATCH_IOU else None
-                        r[key + "_name"] = name
-                        ok = bool(name) and self.agrees(learn, w, name, into)
-                        r[key + "_agree"] = ok
-                        r[key] = (name, "scan") if ok else (a_text, a_level)
-                        r[key + "-any"] = (name, "scan") if name else (a_text, a_level)
+                    # B is the app's own answer (rules.dart); C is the
+                    # same rule on the steered scan, in Python.
+                    r["B"], r["B_name"], r["B_agree"] = tuple(rule["B"]), rule["B_name"], rule["B_agree"]
+                    r["B-any"] = (r["B_name"], "scan") if r["B_name"] else (a_text, a_level)
+                    m, s = best_match(o["bbox"], steer2)
+                    name = m["name"] if m and s >= MATCH_IOU else None
+                    ok = bool(name) and self.agrees(learn, w, name, into)
+                    r["C_name"], r["C_agree"] = name, ok
+                    r["C"] = (name, "scan") if ok else (a_text, a_level)
+                    r["C-any"] = (name, "scan") if name else (a_text, a_level)
                     if amb:
                         tap = self.scanner.scan(img, into, self.tap_keywords(learn, w, into))
                         m, s = best_match(o["bbox"], tap["objects"])

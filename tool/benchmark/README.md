@@ -1,18 +1,20 @@
 # Translation benchmark
 
-Should the word card trust the glossary alone (PR #12), or also scan the photo a second time in the reader's main language and use that scan's name for the same box? This tool measures both on real photos, so the answer can be checked again whenever Mirage improves.
+The word card scans each photo a second time in the reader's main language and uses that scan's name for the same box when the glossary agrees it is one of the word's senses (pipeline B below); otherwise it falls back to the glossary alone (A). This tool measures both, and some alternatives, on real photos, so the choice can be checked again whenever Mirage improves.
 
 It compares, per pair (learning → main language: de→en, de→fr, fr→en, fr→de, pl→en, pl→de; main languages are ones Mirage writes, so the second scan needs no glossary to read):
 
-- **A. Glossary only:** what the app does today: exact word → its plural's word → ≈ head (compound ending, phrase head) → EN stand-in → Look up.
-- **B. Second scan in the main language:** the order is (1) the normal scan in the learning language, (2) a second scan of the same photo in the main language, (3) each object paired with the second scan's box at the same spot, (4) the second scan's name shown when it is one of the learning word's Wiktionary senses (the glossary is the referee), (5) otherwise A. **B-any** shows the second name whenever a box matches, with no referee.
+- **A. Glossary only:** exact word → its plural's word → ≈ head (compound ending, phrase head) → EN stand-in → Look up.
+- **B. Second scan in the main language: what the app ships.** The order is (1) the normal scan in the learning language, (2) a second scan of the same photo in the main language, (3) each object paired with the second scan's box at the same spot (IoU ≥ 0.5), (4) the second scan's name shown when it is one of the learning word's Wiktionary senses (the glossary is the referee), (5) otherwise A. **B-any** shows the second name whenever a box matches, with no referee.
+
+**A and B are the app's own code.** `bench.py score` hands every object and its second scan to `rules.dart`, which runs `lib/translation.dart` (box matching, agreement, fallback) and `lib/glossary.dart` (the chain) on the same glossary files the app bundles. The sense words the referee uses ship inside those files (`~word` lines, written by `tool/glossary/build.py`). C, C-any and D are experiments with no app code; they apply the same rule in Python (`lexicon.py`), which agreed with the Dart rules on every one of the 5,528 objects scored.
 - **C. Steered second scan:** like B, with every candidate sense of the photo's words passed as Mirage `keywords`. **C-any** as B-any.
 - **D. Tap-only:** A, plus a steered scan with only that word's senses, for words with several Wiktionary senses (what a tap would trigger).
 
-Two photo sets: `images.txt` (50 COCO photos; 30 of them fed PR #12's checked glossary words, so the glossary has seen them) and `images-unseen.txt` (50 more, drawn after the glossary was checked; nothing from them went into it). Today's numbers, with the pinned `mirage.cact` (sha256 `4249a0f7…`) and glossary release `glossary-20261226c`:
+Two photo sets: `images.txt` (50 COCO photos; 30 of them fed the checked glossary words, so the glossary has seen them) and `images-unseen.txt` (50 more, drawn after the glossary was checked; nothing from them went into it). Today's numbers, with the pinned `mirage.cact` (sha256 `4249a0f7…`) and glossary release `glossary-20261227`:
 
-- `RESULTS-4249a0f7515272ff-images-unseen-glossary-20261226c.md`: **the unbiased one**;
-- `RESULTS-4249a0f7515272ff-images-glossary-20261226c.md`: the first set.
+- `RESULTS-4249a0f7515272ff-images-unseen-glossary-20261227.md`: **the unbiased one**;
+- `RESULTS-4249a0f7515272ff-images-glossary-20261227.md`: the first set.
 
 Metrics: box mismatch at IoU 0.5 and 0.7; name agreement; which fallback level each pipeline ends at; correctness against a labelled reference; latency per scan on the host that ran it; extra scans.
 
@@ -34,7 +36,8 @@ done < <(grep -hv '^#' tool/benchmark/images*.txt)
 mkdir -p $WORK/glossary && cp assets/glossary/*.tsv.gz $WORK/glossary/
 ln -s "$GLOSSARY_CACHE" $WORK/glossary-cache   # the <cache dir> given to extract.py
 
-# One command: every scan (cached), then the scores
+# One command: every scan (cached), then the scores (needs `dart` on PATH:
+# A and B run the app's rules through tool/benchmark/rules.dart)
 $WORK/venv/bin/python tool/benchmark/bench.py --model assets/mirage.cact --work $WORK \
   --photos images-unseen.txt --glossary glossary   # defaults: images.txt, $WORK/glossary
 ```
