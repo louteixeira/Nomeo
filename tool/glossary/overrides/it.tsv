@@ -639,6 +639,7 @@ giacca	jacket	Jacke	veste	chaqueta	jas	kurtka	FIX: jacket
 giaguaro	jaguar	Jaguar	jaguar	jaguar	jaguar	jaguar	jaguar
 giglio	lily	Lilie	lys	azucena	lelie	lilia	lily
 ginestra	broom	Ginster	genêt	retama	brem	janowiec	FIX: broom (plant)
+giocatore		Spieler					FIX: player
 giocattolo	toy	Spielzeug	jouet	juguete	speelgoed	zabawka	toy
 giogo	yoke	Joch	joug	yugo	juk	jarzmo	yoke
 gioia	joy	Freude	joie	alegría	vreugde	radość	FIX: joy
@@ -885,6 +886,7 @@ occhiali	glasses	Brille	lunettes	gafas	bril	okulary	FIX: glasses
 occhiali da sole	sunglasses	Sonnenbrille	lunettes de soleil	gafas de sol	zonnebril	okulary przeciwsłoneczne	sunglasses
 occhiali di protezione	goggles	Schutzbrille	lunettes de protection	gafas de protección	veiligheidsbril	okulary ochronne	FIX: safety goggles
 occhiali protettivi	goggles	Schutzbrille	lunettes de protection	gafas protectoras	veiligheidsbril	okulary ochronne	FIX: safety goggles
+oceano		Ozean					FIX: ocean
 ocra	ochre	Ocker	ocre	ocre	oker	ochra	FIX: ochre
 olio d'oliva	olive oil	Olivenöl	huile d'olive	aceite de oliva	olijfolie	oliwa z oliwek	FIX: olive oil
 olona	sailcloth	Segeltuch	toile à voile	lona	zeildoek	płótno żaglowe	FIX: sailcloth (was duck the bird)
@@ -1265,7 +1267,7 @@ sipario	curtain	Vorhang	rideau	telón	doek	kurtyna	theatre curtain
 siringa	syringe	Spritze	seringue	jeringuilla	injectiespuit	strzykawka	FIX: syringe
 slip	briefs	Unterhose	slip	slip	onderbroek	majtki	FIX: underpants, briefs
 smoking	tuxedo	Smoking	smoking	esmoquin	smoking	smoking	FIX: tuxedo
-sneakers	sneaker	Turnschuh	basket	zapatilla	sneaker	but sportowy	FIX: sneaker, singular
+sneakers	sneakers	Turnschuhe	baskets	zapatillas	sneakers	buty sportowe	FIX: sneakers (plural)
 soda	soda water	Sodawasser	eau gazeuse	soda	sodawater	woda sodowa	FIX: soda water
 sofà	sofa	Sofa	canapé	sofá	bank	kanapa	sofa
 solco	furrow	Furche	sillon	surco	voor	bruzda	furrow

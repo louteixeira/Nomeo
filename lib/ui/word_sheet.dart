@@ -190,8 +190,7 @@ class _WordSheetState extends State<WordSheet> {
   }
 }
 
-/// The word's meaning in graphite: "≈ rouleau" when only part of the name was
-/// found, an "EN" tag when only the English is known, and "Look up" when
+/// The word's meaning in graphite: an "EN" tag when only the English is known, and "Look up" when
 /// offered.
 class _TranslationLine extends StatelessWidget {
   const _TranslationLine(this.translation, {this.onLookUp});
@@ -210,7 +209,7 @@ class _TranslationLine extends StatelessWidget {
         if (t != null && t.english) const _EnTag(),
         if (t != null)
           Text(
-            t.partial ? '≈ ${t.text}' : t.text,
+            t.text,
             style: const TextStyle(
               color: Lume.graphite,
               fontSize: 18,

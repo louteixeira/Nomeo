@@ -1,13 +1,10 @@
-"""The glossary lookup the app does, and the Wiktionary senses of a word.
+"""The raw glossary lookup and the Wiktionary senses of a word, for the
+benchmark's own experiments: a steered scan's keywords and which words are
+ambiguous. What the card shows comes from the app's code (rules.dart).
 
-`Glossary.lookup` mirrors lib/glossary.dart's `Glossary.translate` and
-names the level the chain ended at:
-
-    exact  the word's own row
-    base   through its plural (Böden -> Boden)
-    head   a phrase's head noun or a compound's ending, shown "≈ ..."
-    en     no word in the main language: the English meaning, marked "EN"
-    lookup nothing: only the "Look up" button
+`Glossary.lookup` is looser than the app's: a plural gives its singular's
+translation (Böden -> floor), and an unknown name its head's (a phrase's head
+noun, a compound's ending).
 
 `Senses` reads the glossary cache tool/glossary/extract.py writes and gives
 each learning word's English sense words (Boden -> ground, soil, sea bottom,
@@ -25,7 +22,7 @@ from build import SYNONYM, candidates, norm, resolve  # noqa: E402
 
 COMPOUNDING = {"de", "nl"}
 HEAD_LAST = {"de", "nl", "en"}
-LEVELS = ["exact", "base", "head", "en", "lookup"]
+LEVELS = ["exact", "base", "en", "lookup"]  # the app's, lib/glossary.dart
 
 
 class Glossary:
@@ -132,18 +129,6 @@ class Senses:
             if words and words not in out:
                 out.append(words)
         return out
-
-    def english(self, lang, word):
-        """Every English word [word] may mean: its senses' words plus the
-        glossary's own English (which also covers compounds via their head)."""
-        words = {w for s in self.senses(lang, word) for w in s}
-        if lang != "en":
-            en, _ = self.glossaries[lang].lookup(word, "en")
-            if en:
-                words.add(norm(en))
-        else:
-            words.add(norm(word))
-        return words
 
     def ambiguous(self, lang, word):
         """Several Wiktionary senses whose first words differ."""

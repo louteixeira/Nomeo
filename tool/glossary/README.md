@@ -32,12 +32,21 @@ python3 tool/glossary/coverage.py
 
 `overrides/<lang>.tsv` holds the checked rows. Each row has a word, its translation per main language, and a note naming the chosen sense. A non-empty cell replaces the generated one, and `-` clears a cell. The most frequent object nouns were checked by AI agents in batches: every name Mirage produced (`data/mirage_names.json`, 23 COCO photos × 7 languages), then what the COCO, LVIS, Objects365 and Open Images classes (`data/objects.txt`) translate to, ordered by word frequency (`candidates.py`).
 
-To fix a word, edit its row (or add one), rebuild, and publish (below). Commit the TSV with the new pins.
+Translations are strict: the whole name (tapis vert → grüne Matte, not Teppich), and a plural for a plural (sneakersy → Turnschuhe). The app shows nothing but "Look up" rather than part of a name.
+
+To fix a word, edit its row (or add one), then rebuild, or apply just the overrides to the published files (no dumps needed, and no other row changes):
+
+```sh
+dart run tool/fetch_binaries.dart
+python3 tool/glossary/patch.py
+```
+
+Then publish (below). Commit the TSV with the new pins.
 
 ## Publish a new glossary
 
 ```sh
-python3 tool/glossary/build.py $WORK/glossary-cache
+python3 tool/glossary/build.py $WORK/glossary-cache   # or patch.py, above
 TAG=glossary-$(date +%Y%m%d)
 gh release create $TAG assets/glossary/*.tsv.gz --title "Glossary $(date +%F)" \
   --notes "Built by tool/glossary/build.py from Wiktionary via Kaikki.org. Wiktionary data, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)."

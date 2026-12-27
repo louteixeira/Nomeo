@@ -45,7 +45,7 @@ NORM_ARTICLE = re.compile(r"^(a|an|the|der|die|das|le|la|les|l'|o|a|os|as)\s+")
 
 def norm(text):
     """How sense words and scan names are compared: lowercase, no leading
-    article, single spaces. lib/translation.dart's norm() is the same."""
+    article, single spaces. lib/glossary.dart's norm() is the same."""
     return " ".join(NORM_ARTICLE.sub("", (text or "").strip().lower()).split())
 
 

@@ -17,6 +17,7 @@ import argparse
 import collections
 import json
 import os
+import shutil
 import statistics
 import subprocess
 import sys
@@ -36,7 +37,7 @@ CLUSTER_IOU = 0.85  # same physical object across the learning-language scans
 REFERENCE = os.path.join(HERE, "reference.tsv")
 PIPELINES = ["A", "B", "B-any", "C", "C-any", "D"]
 DESCRIBE = {
-    "A": "Glossary only (PR #12): exact → base → ≈ head → EN → Look up",
+    "A": "Glossary only: exact → plural → EN → Look up",
     "B": "Second scan in the main language, matched by box; its name only when it agrees with a sense, else A",
     "B-any": "Second scan; its name whenever a box matches, else A",
     "C": "Steered second scan (keywords = the photo's candidate senses); name when it agrees, else A",
@@ -243,78 +244,55 @@ class Bench:
                             n += 1
         self.log(f"{n} unlabelled rows in {out}")
 
-    def agrees(self, learn, word, name, into):
-        """Whether a second-scan name (in [into]) is one of [word]'s
-        Wiktionary senses: the glossary is the referee. As referee() in
-        lib/translation.dart: a name known only by its head is no agreement."""
-        senses = self.senses.english(learn, word)
-        if into == "en":
-            return lexicon.norm(name) in senses
-        # Another main language: the name's English, or the glossary's own
-        # translation of the word into it.
-        en, level = self.g[into].lookup(name, "en")
-        mine, mine_level = self.g[learn].lookup(word, into)
-        return bool((en and level != "head" and lexicon.norm(en) in senses)
-                    or (mine and mine_level != "en" and lexicon.norm(mine) == lexicon.norm(name)))
-
-    def app_rules(self):
-        """A and B as the app decides them: lib/translation.dart run by
-        rules.dart on every (pair, object) with the plain second scan."""
-        jobs = []
-        for img in self.images:
-            for learn, into in PAIRS:
-                second = [{"name": o["name"], "bbox": o["bbox"]} for o in self.plain(img, into)["objects"]]
-                for o in self.plain(img, learn)["objects"]:
-                    jobs.append(json.dumps({"learn": learn, "into": into, "word": o["name"],
-                                            "bbox": o["bbox"], "second": second}, ensure_ascii=False))
+    def rules(self, scans):
+        """The app's answers (lib/translation.dart, run by rules.dart) for
+        [(learn, into, object, second scan's objects)], in order: what the
+        glossary alone gives (A) and what that second scan gives (B)."""
+        jobs = [json.dumps({"learn": learn, "into": into, "word": o["name"], "bbox": o["bbox"],
+                            "second": [{"name": x["name"], "bbox": x["bbox"]} for x in second]},
+                           ensure_ascii=False) for learn, into, o, second in scans]
         root = os.path.join(HERE, "..", "..")
-        out = subprocess.run(["dart", "run", "tool/benchmark/rules.dart", self.gdir], cwd=root,
-                             input="\n".join(jobs) + "\n", capture_output=True, text=True, check=True).stdout
+        # which(): on Windows dart is a .bat, which run() finds only by its path.
+        out = subprocess.run([shutil.which("dart") or "dart", "run", "tool/benchmark/rules.dart", self.gdir],
+                             cwd=root, input="\n".join(jobs) + "\n", capture_output=True, text=True,
+                             encoding="utf-8", check=True).stdout
         answers = [json.loads(l) for l in out.splitlines() if l.strip()]
         assert len(answers) == len(jobs), (len(answers), len(jobs))
-        return iter(answers)
+        return answers
 
     def score(self):
         ref = self.reference()
-        app = self.app_rules()
-        rows = []  # one per (pair, photo, object)
+        # Per (pair, photo, object): its plain, steered and tap scans' objects.
+        found = []
         for img in self.images:
-            stem = os.path.basename(img)[:-4]
             for learn, into in PAIRS:
                 plain2 = self.plain(img, into)["objects"]
                 steer2 = self.scanner.scan(img, into, self.photo_keywords(img, learn, into))["objects"]
                 for i, o in enumerate(self.plain(img, learn)["objects"]):
-                    w = o["name"]
-                    rule = next(app)
-                    a_text, a_level = rule["A"]
-                    r = {"photo": stem, "learn": learn, "into": into, "word": w, "bbox": o["bbox"],
-                         "object": self.cluster_of(img, learn, i), "A": (a_text, a_level)}
-                    for t in IOUS:
-                        r[f"box{t}"] = best_match(o["bbox"], plain2)[1] >= t
-                        r[f"sbox{t}"] = best_match(o["bbox"], steer2)[1] >= t
-                    amb = self.senses.ambiguous(learn, w)
-                    r["ambiguous"] = amb
-                    r["ambiguous_main"] = self.ambiguous_in(learn, w, into)
-                    # B is the app's own answer (rules.dart); C is the
-                    # same rule on the steered scan, in Python.
-                    r["B"], r["B_name"], r["B_agree"] = tuple(rule["B"]), rule["B_name"], rule["B_agree"]
-                    r["B-any"] = (r["B_name"], "scan") if r["B_name"] else (a_text, a_level)
-                    m, s = best_match(o["bbox"], steer2)
-                    name = m["name"] if m and s >= MATCH_IOU else None
-                    ok = bool(name) and self.agrees(learn, w, name, into)
-                    r["C_name"], r["C_agree"] = name, ok
-                    r["C"] = (name, "scan") if ok else (a_text, a_level)
-                    r["C-any"] = (name, "scan") if name else (a_text, a_level)
-                    if amb:
-                        tap = self.scanner.scan(img, into, self.tap_keywords(learn, w, into))
-                        m, s = best_match(o["bbox"], tap["objects"])
-                        name = m["name"] if m and s >= MATCH_IOU else None
-                        ok = bool(name) and self.agrees(learn, w, name, into)
-                        r["D"] = (name, "scan") if ok else (a_text, a_level)
-                        r["D_name"], r["D_agree"] = name, ok
-                    else:
-                        r["D"] = (a_text, a_level)
-                    rows.append(r)
+                    amb = self.senses.ambiguous(learn, o["name"])
+                    tap = (self.scanner.scan(img, into, self.tap_keywords(learn, o["name"], into))["objects"]
+                           if amb else [])
+                    found.append((img, learn, into, i, o, plain2, steer2, amb, tap))
+        # B, C and D are the app's own rule on each of these scans.
+        plain, steered, tapped = (
+            self.rules([(f[1], f[2], f[4], f[k]) for f in found]) for k in (5, 6, 8))
+        rows = []
+        for (img, learn, into, i, o, plain2, steer2, amb, _), b, c, d in zip(found, plain, steered, tapped):
+            w = o["name"]
+            r = {"photo": os.path.basename(img)[:-4], "learn": learn, "into": into, "word": w, "bbox": o["bbox"],
+                 "object": self.cluster_of(img, learn, i), "A": tuple(b["A"])}
+            for t in IOUS:
+                r[f"box{t}"] = best_match(o["bbox"], plain2)[1] >= t
+                r[f"sbox{t}"] = best_match(o["bbox"], steer2)[1] >= t
+            r["ambiguous"] = amb
+            r["ambiguous_main"] = self.ambiguous_in(learn, w, into)
+            for k, rule in [("B", b), ("C", c)]:
+                r[k], r[k + "_name"], r[k + "_agree"] = tuple(rule["B"]), rule["B_name"], rule["B_agree"]
+                r[k + "-any"] = (rule["B_name"], "scan") if rule["B_name"] else r["A"]
+            r["D"] = tuple(d["B"])
+            if amb:
+                r["D_name"], r["D_agree"] = d["B_name"], d["B_agree"]
+            rows.append(r)
         res = self.summarise(rows, ref)
         out = os.path.join(self.work, "results", f"{self.scanner.model_sha[:16]}-{self.set}-{self.glossary_tag}")
         os.makedirs(out, exist_ok=True)
@@ -352,9 +330,9 @@ class Bench:
         want = {fold(w) for w in lab[r["into"]]}
         if fold(text) in want:
             return "correct"
-        # "≈ frame" for a photo frame, or a scan's "helmet" for a racing
-        # helmet: the right thing, said more generally.
-        if level in ("head", "scan") and any(fold(text) in w.split() or fold(text) in w for w in want):
+        # A scan's "helmet" for a racing helmet: the right thing, said more
+        # generally.
+        if level == "scan" and any(fold(text) in w.split() or fold(text) in w for w in want):
             return "partial"
         return "wrong"
 
@@ -469,7 +447,7 @@ class Bench:
             a, t = res["name_agreement"][p], res["tap_agreement"][p]
             L.append(f"| {p} | {pct(*a['B'])} | {pct(*a['C'])} | {pct(t[0], t[1])} |")
         L += ["", "## Where each pipeline ends", "",
-              "`scan` = the second scan's name was used; the rest are PR #12's fallback levels.", ""]
+              "`scan` = the second scan's name was used; the rest are the glossary's levels.", ""]
         levels = ["scan"] + lexicon.LEVELS
         L += ["| pair | pipeline | " + " | ".join(levels) + " |", "|---|---|" + "---|" * len(levels)]
         for p in res["pairs"]:
@@ -478,9 +456,9 @@ class Bench:
                 L.append(f"| {p} | {k} | " + " | ".join(pct(d[lv], n) for lv in levels) + " |")
         L += ["", "## Correctness against the reference set", "",
               "Of objects Mirage named right or vaguely (`misnamed` are Mirage's own errors, scored apart). "
-              "Plurals are folded (sneakers = sneaker); `≈ partial` is a head answer the card marks ≈. "
+              "Plurals are folded (sneakers = sneaker); `partial` is a scan's name for the right thing, said more generally. "
               "`EN` = the English stand-in where another language was wanted; `none` = only Look up.", "",
-              "| pair | pipeline | correct | ≈ partial | wrong | EN | none | misnamed | unlabelled |", "|---|---|---|---|---|---|---|---|---|"]
+              "| pair | pipeline | correct | partial | wrong | EN | none | misnamed | unlabelled |", "|---|---|---|---|---|---|---|---|---|"]
         for p in res["pairs"]:
             for k, d in res["correctness"][p].items():
                 n = d["correct"] + d["partial"] + d["wrong"] + d["en"] + d["lookup"]
@@ -490,7 +468,7 @@ class Bench:
         for p in res["pairs"]:
             for k, d in res["correctness"][p].items():
                 tot[k].update(d)
-        L += ["", "**All pairs:**", "", "| pipeline | correct | ≈ partial | wrong | EN | none |", "|---|---|---|---|---|---|"]
+        L += ["", "**All pairs:**", "", "| pipeline | correct | partial | wrong | EN | none |", "|---|---|---|---|---|---|"]
         for k, d in tot.items():
             n = d["correct"] + d["partial"] + d["wrong"] + d["en"] + d["lookup"]
             L.append(f"| {k} | **{pct(d['correct'], n)}** | {pct(d['partial'], n)} | {pct(d['wrong'], n)} | {pct(d['en'], n)} | {pct(d['lookup'], n)} |")

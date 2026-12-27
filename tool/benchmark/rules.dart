@@ -7,7 +7,7 @@
 // Each input line: {"learn", "into", "word", "bbox": [x1,y1,x2,y2],
 // "second": [{"name", "bbox"}]} (boxes on any one scale). Each output line,
 // in order: {"A": [text, level], "B": [text, level], "B_name", "B_agree"},
-// level being exact | base | head | en | lookup | scan, text null for none.
+// level being exact | base | en | lookup | scan, text null for none.
 import 'dart:convert';
 import 'dart:io';
 
@@ -37,14 +37,14 @@ Future<void> main(List<String> args) async {
     final j = jsonDecode(line) as Map<String, dynamic>;
     final learn = glossary(j['learn'] as String);
     final into = j['into'] as String;
-    final main = into == 'en' ? null : glossary(into);
+    final main = glossary(into);
     final word = j['word'] as String;
     final box = _box(j['bbox'] as List);
     final second = [
       for (final o in j['second'] as List)
         (name: o['name'] as String, box: _box(o['bbox'] as List)),
     ];
-    final (a, aLevel) = learn.lookup(word, into);
+    final (a, aLevel) = learn.lookup(word, into, main);
     final b = chooseTranslation(
       learn: learn,
       main: main,

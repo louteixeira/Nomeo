@@ -78,37 +78,40 @@ void main() {
       expect((c.level, c.agreed, c.scanName), (Level.exact, false, 'tapis'));
     });
 
-    test('a name known only by its head is no agreement', () {
-      // plafond en bois → ≈ ceiling: a ceiling, but not what Decke means.
+    test('a name the glossary doesn\'t know whole is no agreement', () {
+      // plafond en bois is a ceiling, but not what Decke means.
       final c = pick('Decke', 'fr', [(name: 'plafond en bois', box: here)]);
       expect(c.translation, const Translation('couverture'));
       expect((c.level, c.agreed), (Level.exact, false));
     });
 
-    test('agreeing with only the head of the word stays partial', () {
-      const roll = Translation('roll', partial: true);
-      final en = pick('Papierrolle', 'en', [(name: 'roll', box: here)]);
-      expect((en.translation, en.level), (roll, Level.scan));
-      final own = pick('Papierrolle', 'fr', [(name: 'rouleau', box: here)]);
-      expect(own.translation, const Translation('rouleau', partial: true));
-      expect(own.level, Level.scan);
-    });
-
-    test('learning English: the whole phrase agrees fully, its head partly',
-        () {
-      Translation? card(String name) => chooseTranslation(
-        learn: Glossary.parse('en', '#\tde\nchair\tStuhl\n'),
-        main: Glossary.parse(
-          'de',
-          '#\ten\nStuhl\tchair\nRotstuhl\tred chair\n',
-        ),
-        into: 'de',
-        word: 'red chair',
-        box: here,
-        second: [(name: name, box: here)],
-      ).translation;
-      expect(card('Stuhl'), const Translation('Stuhl', partial: true));
-      expect(card('Rotstuhl'), const Translation('Rotstuhl'));
+    test('singular and plural only agree with their own', () {
+      final learn = Glossary.parse(
+        'fr',
+        '#\ten\tde\nbasket\tsneaker\tTurnschuh\n=baskets\tbasket\n',
+      );
+      final german = Glossary.parse(
+        'de',
+        '#\ten\nTurnschuh\tsneaker\n=Turnschuhe\tTurnschuh\n',
+      );
+      final english = Glossary.parse('en', '#\tde\nsneaker\tx\n=sneakers\tsneaker\n');
+      String? card(String word, String name, Glossary main) =>
+          chooseTranslation(
+            learn: learn,
+            main: main,
+            into: main.language,
+            word: word,
+            box: here,
+            second: [(name: name, box: here)],
+          ).translation?.text;
+      for (final name in ['Turnschuh', 'Turnschuhe']) {
+        expect(card('basket', name, german), 'Turnschuh');
+        expect(card('baskets', name, german), 'Turnschuhe');
+      }
+      for (final name in ['sneaker', 'sneakers']) {
+        expect(card('basket', name, english), 'sneaker');
+        expect(card('baskets', name, english), 'sneakers');
+      }
     });
 
     test('the English stand-in is not a name in the main language', () {
@@ -134,14 +137,11 @@ void main() {
       expect(c.scanName, isNull);
     });
 
-    test('without a second scan, the chain decides: exact, head, nothing', () {
+    test('without a second scan, the chain decides: exact or nothing', () {
       expect(
         pick('Boden', 'it', const []).translation,
         const Translation('suolo'),
       );
-      final head = pick('Toilettenpapierrolle', 'fr', const []);
-      expect(head.translation, const Translation('rouleau', partial: true));
-      expect(head.level, Level.head);
       expect(pick('Xylofrumpf', 'fr', const []).level, Level.lookup);
     });
   });

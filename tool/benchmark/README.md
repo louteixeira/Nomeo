@@ -4,10 +4,10 @@ The word card scans each photo a second time in the reader's main language and u
 
 It compares, per pair (learning → main language: de→en, de→fr, fr→en, fr→de, pl→en, pl→de; main languages are ones Mirage writes, so the second scan needs no glossary to read):
 
-- **A. Glossary only:** exact word → its plural's word → ≈ head (compound ending, phrase head) → EN stand-in → Look up.
-- **B. Second scan in the main language: what the app ships.** The order is (1) the normal scan in the learning language, (2) a second scan of the same photo in the main language, (3) each object paired with the second scan's box at the same spot (IoU ≥ 0.5), (4) the second scan's name shown when it is one of the learning word's Wiktionary senses (the glossary is the referee), (5) otherwise A. **B-any** shows the second name whenever a box matches, with no referee.
+- **A. Glossary only:** the word's own translation → a plural's translation, as a plural → EN stand-in → Look up. Strict: never only part of a name (tapis vert is no Teppich), never a singular for a plural.
+- **B. Second scan in the main language: what the app ships.** The order is (1) the normal scan in the learning language, (2) a second scan of the same photo in the main language, (3) each object paired with the second scan's box at the same spot (IoU ≥ 0.5), (4) the second scan's name shown when it is the glossary's own translation, or one of the learning word's Wiktionary senses in the same number (the glossary is the referee), (5) otherwise A. **B-any** shows the second name whenever a box matches, with no referee.
 
-**A and B are the app's own code.** `bench.py score` hands every object and its second scan to `rules.dart`, which runs `lib/translation.dart` (box matching, agreement, fallback) and `lib/glossary.dart` (the chain) on the same glossary files the app bundles. The sense words the referee uses ship inside those files (`~word` lines, written by `tool/glossary/build.py`). C, C-any and D are experiments with no app code; they apply the same rule in Python (`lexicon.py`), which agreed with the Dart rules on every one of the 5,528 objects scored.
+**Every pipeline runs the app's own code.** `bench.py score` hands every object and each second scan (plain, steered, tap) to `rules.dart`, which runs `lib/translation.dart` (box matching, agreement, fallback) and `lib/glossary.dart` (the chain) on the same glossary files the app bundles. The sense words the referee uses ship inside those files (`~word` lines, written by `tool/glossary/build.py`). C and D are experiments the app doesn't ship; `lexicon.py` only picks their keywords.
 - **C. Steered second scan:** like B, with every candidate sense of the photo's words passed as Mirage `keywords`. **C-any** as B-any.
 - **D. Tap-only:** A, plus a steered scan with only that word's senses, for words with several Wiktionary senses (what a tap would trigger).
 
@@ -16,7 +16,16 @@ Two photo sets: `images.txt` (50 COCO photos; 30 of them fed the checked glossar
 - `RESULTS-4249a0f7515272ff-images-unseen-glossary-20261227.md`: **the unbiased one**;
 - `RESULTS-4249a0f7515272ff-images-glossary-20261227.md`: the first set.
 
-Both files predate one change to the referee: a name known only by its head (Schranktür → ≈ door) no longer counts as agreement. Pairs into English keep their answers (some gain a `≈`). For the other three pairs, B re-scored from the names and boxes in `reference.tsv`, over both photo sets (1,584 objects Mirage didn't misname): 1,466 → 1,472 correct and 60 → 53 wrong, against A's 1,471 and 53. C and D use the same rule and haven't been re-scored; the next `bench.py` run updates everything.
+Both files predate the strict rules (no `≈`, plurals as plurals, no name the glossary doesn't know whole) and 46 corrected glossary rows, most from a person's review. For de→fr, fr→de and pl→de, re-scored from the names and boxes in `reference.tsv`, over both photo sets (1,584 objects Mirage didn't misname):
+
+| | correct | partial | wrong | EN | Look up only |
+|---|---|---|---|---|---|
+| B as in the files | 1,466 | 47 | 60 | 3 | 8 |
+| B, strict rules | 1,464 | 0 | 38 | 3 | 79 |
+| B, strict rules and corrected words | 1,520 | 0 | 18 | 1 | 45 |
+| A, strict rules and corrected words | 1,529 | 0 | 9 | 1 | 45 |
+
+Those corrections came from these very photos, so the last two rows flatter the glossary, and `images-unseen.txt` is no longer unseen: a fair number needs new photos. The labels also accept most singulars for plurals, so they don't show that part of the change. The next `bench.py` run updates the files.
 
 Metrics: box mismatch at IoU 0.5 and 0.7; name agreement; which fallback level each pipeline ends at; correctness against a labelled reference; latency per scan on the host that ran it; extra scans.
 

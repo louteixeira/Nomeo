@@ -52,35 +52,26 @@ class WordPicture {
 }
 
 /// The translation a word card showed when the word was saved: its text, the
-/// language it is in, and how it was chosen (`scan`, `exact`, `base`, `head`
+/// language it is in, and how it was chosen (`scan`, `exact`, `base`
 /// or `en`, as lib/glossary.dart's Level).
 class SavedTranslation {
   const SavedTranslation({
     required this.text,
     required this.language,
     required this.level,
-    this.partial = false,
   });
 
   final String text;
   final String language;
   final String level;
 
-  /// The card showed it as "≈ …": only the word's head is translated.
-  final bool partial;
-
-  Map<String, Object?> toJson() => {
-        'text': text,
-        'language': language,
-        'level': level,
-        if (partial) 'partial': true,
-      };
+  Map<String, Object?> toJson() =>
+      {'text': text, 'language': language, 'level': level};
 
   factory SavedTranslation.fromJson(Map<String, Object?> j) => SavedTranslation(
         text: j['text'] as String,
         language: j['language'] as String,
         level: j['level'] as String,
-        partial: j['partial'] == true,
       );
 }
 

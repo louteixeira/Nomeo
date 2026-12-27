@@ -654,7 +654,7 @@ horn	Horn	corne	cuerno	corno	hoorn	róg	FIX: animal horn
 hornet	Hornisse	frelon	avispón	calabrone	hoornaar	szerszeń	hornet
 horse	Pferd	cheval	caballo	cavallo	paard	koń	horse
 horse blanket	Pferdedecke	couverture pour cheval	manta para caballo	coperta per cavallo	paardendeken	derka	FIX: horse blanket
-horse legs	Pferdebein	jambe de cheval	pata de caballo	zampa di cavallo	paardenbeen	noga konia	FIX: horse's leg, singular (name is plural)
+horse legs	Pferdebeine	jambes de cheval	patas de caballo	zampe di cavallo	paardenbenen	nogi konia	FIX: horse's legs (plural)
 hose	Schlauch	tuyau d'arrosage	manguera	tubo dell'acqua	tuinslang	wąż ogrodowy	FIX: garden hose
 hot chocolate	heiße Schokolade	chocolat chaud	chocolate caliente	cioccolata calda	warme chocolademelk	gorąca czekolada	FIX: hot cocoa drink
 hot dog	Hotdog	hot-dog	perrito caliente	hot dog	hotdog	hot dog	FIX: sausage in a bun
@@ -859,6 +859,7 @@ nut	Nuss	noix	nuez	noce	noot	orzech	nut (seed)
 nutcracker	Nussknacker	casse-noix	cascanueces	schiaccianoci	notenkraker	dziadek do orzechów	nutcracker tool
 nuts	Nüsse	noix	frutos secos	frutta secca	noten	orzechy	FIX: nuts (food)
 oar	Ruder	rame	remo	remo	roeiriem	wiosło	rowing oar
+ocean	Ozean						FIX: ocean
 octopus	Krake	pieuvre	pulpo	polpo	octopus	ośmiornica	FIX: octopus
 office building	Bürogebäude	immeuble de bureaux	edificio de oficinas	palazzo per uffici	kantoorgebouw	biurowiec	FIX: office building
 oil lamp	Öllampe	lampe à huile	lámpara de aceite	lampada a olio	olielamp	lampa oliwna	FIX: oil lamp
@@ -971,6 +972,7 @@ plaster cast	Gips	plâtre	yeso	gesso	gips	gips	FIX: plaster cast on a limb
 plastic bag	Plastiktüte	sac plastique	bolsa de plástico	sacchetto di plastica	plastic zak	reklamówka	FIX: plastic bag
 plate	Teller	assiette	plato	piatto	bord	talerz	dinner plate
 platter	Servierplatte	plat	fuente	piatto da portata	schaal	półmisek	FIX: serving platter
+player	Spieler						FIX: player
 pliers	Zange	pince	alicates	pinze	tang	kombinerki	FIX: pliers tool
 plough	Pflug	charrue	arado	aratro	ploeg	pług	farm plough
 plug hat	Zylinder	chapeau haut-de-forme	sombrero de copa	cilindro	hoge hoed	cylinder	FIX: top hat
@@ -1254,7 +1256,7 @@ straw	Stroh	paille	paja	paglia	stro	słoma	dried cereal stalks
 strawberry	Erdbeere	fraise	fresa	fragola	aardbei	truskawka	strawberry fruit
 streamer	Luftschlange	serpentin	serpentina	stella filante	serpentine	serpentyna	FIX: decorative paper streamer
 street lamp	Straßenlaterne	réverbère	farola	lampione	lantaarnpaal	latarnia	FIX: street light
-street lights	Straßenlaterne	lampadaire	farola	lampione	straatlantaarn	latarnia uliczna	FIX: street light, singular (name is plural)
+street lights	Straßenlaternen	lampadaires	farolas	lampioni	straatlantaarns	latarnie uliczne	FIX: street lights (plural)
 street sign	Straßenschild	plaque de rue	placa de calle	targa stradale	straatnaambord	tabliczka z nazwą ulicy	FIX: street name sign
 stretcher	Trage	civière	camilla	barella	brancard	nosze	FIX: medical stretcher
 string cheese	Zupfkäse	fromage à effilocher	queso en hebras	formaggio filante	-	ser w nitkach	FIX: string cheese

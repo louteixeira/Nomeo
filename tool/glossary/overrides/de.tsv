@@ -84,6 +84,7 @@ Bademantel	bathrobe	peignoir	albornoz	accappatoio	badjas	szlafrok	bathrobe
 Badewanne	bathtub	baignoire	bañera	vasca da bagno	badkuip	wanna	bathtub
 Bagger	excavator	pelleteuse	excavadora	escavatore	graafmachine	koparka	FIX: excavator
 Baguette	baguette	baguette	baguette	baguette	stokbrood	bagietka	baguette
+Bahngleis		voie ferrée					FIX: railroad track
 Ball	ball	ballon	pelota	palla	bal	piłka	FIX: ball for games
 Ballen	bale	balle	paca	balla	baal	bela	FIX: bale (of hay etc.)
 Ballon	balloon	ballon	globo	palloncino	ballon	balon	balloon
@@ -99,6 +100,7 @@ Barrel	barrel	baril	barril	barile	vat	baryłka	FIX: barrel (oil unit)
 Barriere	barrier	barrière	barrera	barriera	barrière	bariera	barrier
 Bart	beard	barbe	barba	barba	baard	broda	beard
 Baseball	baseball	balle de baseball	pelota de béisbol	palla da baseball	honkbal	piłka baseballowa	FIX: baseball (the ball)
+Baseballfeld	baseball field	terrain de baseball					FIX: baseball field
 Baseballschläger	baseball bat	batte de baseball	bate de béisbol	mazza da baseball	honkbalknuppel	kij baseballowy	FIX: baseball bat
 Basketball	basketball	ballon de basket	balón de baloncesto	pallone da basket	basketbal	piłka do koszykówki	FIX: basketball (the ball)
 Batterie	battery	batterie	batería	batteria	batterij	bateria	battery
@@ -470,6 +472,7 @@ Grundbuch	land register	registre foncier	registro de la propiedad	registro immob
 Grundton	tonic	tonique	tónica	tonica	grondtoon	tonika	FIX: keynote, root note
 Gräber	digger	creuseur	excavador	scavatore	graver	kopacz	FIX: digger
 Größenordnung	order of magnitude	ordre de grandeur	orden de magnitud	ordine di grandezza	orde van grootte	rząd wielkości	FIX: order of magnitude
+grüne Bohnen	green beans	haricots verts					FIX: green beans (plural)
 Gummi	rubber band	élastique	goma elástica	elastico	elastiekje	gumka	FIX: rubber band
 Gurke	cucumber	concombre	pepino	cetriolo	komkommer	ogórek	FIX: cucumber
 Gurt	strap	sangle	correa	cinghia	riem	pas	FIX: strap, belt
@@ -574,6 +577,7 @@ Joghurt	yogurt	yaourt	yogur	yogurt	yoghurt	jogurt	FIX: yogurt
 Journal	magazine	magazine	revista	rivista	tijdschrift	czasopismo	magazine
 Junge	boy	garçon	chico	ragazzo	jongen	chłopiec	FIX: boy
 Junges	young animal	petit	cría	cucciolo	jong	młode	FIX: young of an animal
+junges Mädchen	young girl	jeune fille					FIX: young girl
 Jus	fruit juice	jus de fruit	jugo de fruta	succo di frutta	vruchtensap	sok owocowy	fruit juice (Swiss usage)
 Juwel	jewel	joyau	joya	gioiello	juweel	klejnot	FIX: jewel
 Kabine	cabin	cabine	cabina	cabina	cabine	kabina	FIX: cabin, cubicle
@@ -954,6 +958,7 @@ Plastiktüte	plastic bag	sac plastique	bolsa de plástico	sacchetto di plastica	
 Platte	slab	plaque	placa	lastra	plaat	płyta	FIX: flat plate, slab
 Plattenspieler	record player	tourne-disque	tocadiscos	giradischi	platenspeler	gramofon	FIX: record player
 Plätzchen	cookie	biscuit	galleta	biscotto	koekje	ciasteczko	FIX: biscuit, cookie
+Plüschtier		peluche					FIX: soft toy
 Pokal	trophy	coupe	copa	coppa	beker	puchar	FIX: trophy cup
 Poker	poker	poker	póquer	poker	poker	poker	poker
 Pol	pole	pôle	polo	polo	pool	biegun	pole
@@ -1188,6 +1193,7 @@ Skulptur	sculpture	sculpture	escultura	scultura	beeldhouwwerk	rzeźba	sculpture
 Smoking	tuxedo	smoking	esmoquin	smoking	smoking	smoking	FIX: tuxedo
 Smoothie	smoothie	smoothie	smoothie	smoothie	smoothie	smoothie	FIX: smoothie drink
 Snack	snack	en-cas	tentempié	spuntino	tussendoortje	przekąska	FIX: snack
+Sneaker	sneaker	basket					FIX: sneaker (shoe)
 Snowboard	snowboard	snowboard	snowboard	snowboard	snowboard	snowboard	FIX: snowboard
 Socke	sock	chaussette	calcetín	calzino	sok	skarpetka	FIX: sock
 Soda	soda water	eau gazeuse	agua con gas	acqua frizzante	spuitwater	woda sodowa	FIX: soda water
@@ -1340,6 +1346,7 @@ Tonart	key	tonalité	tonalidad	tonalità	toonsoort	tonacja	FIX: musical key
 Tonne	bin	poubelle	cubo de basura	bidone	vuilnisbak	kosz na śmieci	FIX: wheelie bin (Mülltonne)
 Tool	tool	outil	herramienta	strumento	tool	narzędzie	FIX: tool
 Topf	pot	casserole	olla	pentola	pan	garnek	FIX: cooking pot
+Topfpflanze	potted plant	plante en pot					FIX: potted plant
 Torte	cake	gâteau	tarta	torta	taart	tort	FIX: layered cake, gateau
 Totenkopf	skull and crossbones	tête de mort	calavera	teschio	doodshoofd	trupia czaszka	FIX: death's head symbol
 Tracht	traditional costume	costume traditionnel	traje típico	costume tradizionale	klederdracht	strój ludowy	FIX: traditional costume

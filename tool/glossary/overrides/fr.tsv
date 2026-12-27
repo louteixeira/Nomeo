@@ -40,6 +40,7 @@ appât	bait	Köder	cebo	esca	aas	przynęta	FIX: bait
 aquarium	aquarium	Aquarium	acuario	acquario	aquarium	akwarium	aquarium
 araignée	spider	Spinne	araña	ragno	spin	pająk	spider
 arbre	tree	Baum	árbol	albero	boom	drzewo	tree
+arbre de noël	Christmas tree	Weihnachtsbaum					FIX: Christmas tree
 arc	bow	Bogen	arco	arco	boog	łuk	bow (weapon)
 ardoise	slate	Schiefer	pizarra	ardesia	leisteen	łupek	FIX: slate
 argent	money	Geld	dinero	soldi	geld	pieniądze	FIX: money
@@ -189,6 +190,7 @@ boîte de conserve	can	Konservendose	lata	scatoletta	blik	puszka	FIX: tin can of
 boîte à cigare	cigar box	Zigarrenkiste	caja de puros	scatola per sigari	sigarenkist	pudełko na cygara	FIX: cigar box
 bracelet	bracelet	Armband	pulsera	braccialetto	armband	bransoletka	FIX: bracelet
 bracelet-montre	wristwatch	Armbanduhr	reloj de pulsera	orologio da polso	polshorloge	zegarek	FIX: wristwatch
+branches d'arbre	tree branches	Baumzweige					FIX: tree branches (plural)
 brandebourg	Brandenburg	Brandenburg	Brandeburgo	Brandeburgo	Brandenburg	Brandenburgia	FIX: Brandenburg (German state)
 brassard	armband	Armbinde	brazalete	fascia da braccio	armband	opaska	FIX: armband
 briquet	lighter	Feuerzeug	mechero	accendino	aansteker	zapalniczka	FIX: cigarette lighter (was firestriker)
@@ -695,6 +697,7 @@ hamburger	hamburger	Hamburger	hamburguesa	hamburger	hamburger	hamburger	hamburge
 hamster	hamster	Hamster	hámster	criceto	hamster	chomik	FIX: hamster
 haricot	bean	Bohne	judía	fagiolo	boon	fasola	FIX: bean
 haricot vert	green bean	grüne Bohne	judía verde	fagiolino	sperzieboon	fasolka szparagowa	FIX: green bean
+haricots verts	green beans	grüne Bohnen					FIX: green beans (plural)
 harpe	harp	Harfe	arpa	arpa	harp	harfa	harp (instrument)
 hausse	rise	Anstieg	subida	aumento	stijging	wzrost	FIX: rise, increase
 haut-de-forme	top hat	Zylinder	sombrero de copa	cilindro	hoge hoed	cylinder	FIX: top hat
@@ -746,9 +749,11 @@ jaune paille	straw yellow	strohgelb	amarillo paja	giallo paglia	strogeel	słomko
 jeep	jeep	Jeep	jeep	jeep	jeep	dżip	FIX: jeep
 jersey	jersey	Jersey	punto	jersey	tricot	dżersej	FIX: jersey (knitted fabric)
 jet	jet	Strahl	chorro	getto	straal	strumień	FIX: jet, spurt (of liquid)
-jeune fille	girl	Mädchen	chica	ragazza	meisje	dziewczyna	FIX: girl, young woman
+jeune fille	young girl	junges Mädchen	chica	ragazza	meisje	dziewczyna	FIX: young girl
 joint	seal	Dichtung	junta	guarnizione	afdichting	uszczelka	FIX: seal, gasket
 jouet	toy	Spielzeug	juguete	giocattolo	speelgoed	zabawka	toy
+joueur		Spieler					FIX: player (male or general)
+joueur de baseball	baseball player	Baseballspieler					FIX: baseball player
 joug	yoke	Joch	yugo	giogo	juk	jarzmo	yoke
 journal	newspaper	Zeitung	periódico	giornale	krant	gazeta	FIX: newspaper
 journal intime	diary	Tagebuch	diario	diario	dagboek	pamiętnik	diary
@@ -805,6 +810,7 @@ loup	wolf	Wolf	lobo	lupo	wolf	wilk	wolf
 loupe	magnifying glass	Lupe	lupa	lente d'ingrandimento	vergrootglas	lupa	magnifying glass
 lucarne	dormer window	Dachgaube	buhardilla	abbaino	dakkapel	lukarna	FIX: dormer window
 luminaire	light fixture	Leuchte	lámpara	lampada	lamp	lampa	FIX: light fixture
+lumière de plafond	ceiling light	Deckenleuchte					FIX: ceiling light
 lumière du jour	daylight	Tageslicht	luz del día	luce del giorno	daglicht	światło dzienne	FIX: daylight
 lunettes	glasses	Brille	gafas	occhiali	bril	okulary	FIX: eyeglasses
 lunettes de soleil	sunglasses	Sonnenbrille	gafas de sol	occhiali da sole	zonnebril	okulary przeciwsłoneczne	sunglasses
@@ -939,6 +945,7 @@ nœud papillon	bow tie	Fliege	pajarita	papillon	vlinderdas	muszka	FIX: bow tie
 objectif	lens	Objektiv	objetivo	obiettivo	objectief	obiektyw	FIX: camera lens
 obstacle	obstacle	Hindernis	obstáculo	ostacolo	obstakel	przeszkoda	obstacle
 obus	shell	Granate	obús	granata	granaat	pocisk	FIX: artillery shell
+océan		Ozean					FIX: ocean
 oie	goose	Gans	ganso	oca	gans	gęś	goose
 oignon	onion	Zwiebel	cebolla	cipolla	ui	cebula	onion
 oiseau	bird	Vogel	pájaro	uccello	vogel	ptak	bird
@@ -1014,6 +1021,7 @@ peignoir	bathrobe	Bademantel	albornoz	accappatoio	badjas	szlafrok	bathrobe
 peinture	painting	Gemälde	pintura	dipinto	schilderij	obraz	FIX: painting
 pelle	shovel	Schaufel	pala	pala	schop	łopata	shovel
 pelouse	lawn	Rasen	césped	prato	gazon	trawnik	lawn
+peluche	soft toy	Plüschtier	peluche	peluche	knuffel	pluszak	FIX: soft toy, not the fabric
 pendule	clock	Pendeluhr	reloj de péndulo	pendola	klok	zegar wahadłowy	FIX: pendulum clock
 penny	penny	Penny	penique	penny	penny	pens	FIX: penny (coin)
 perche	perch	Barsch	perca	pesce persico	baars	okoń	perch (fish)
@@ -1035,6 +1043,7 @@ piano	piano	Klavier	piano	pianoforte	piano	pianino	FIX: piano
 pic	woodpecker	Specht	pájaro carpintero	picchio	specht	dzięcioł	woodpecker
 pick-up	pickup truck	Pick-up	pick-up	pick-up	pick-up	pikap	FIX: pickup truck
 pie	magpie	Elster	urraca	gazza	ekster	sroka	FIX: magpie
+pied de béton	concrete base	Betonsockel					FIX: concrete base
 pied de cheval	hoof	Huf	casco	zoccolo	hoef	kopyto	FIX: horse's foot, i.e. hoof
 pied-de-biche	crowbar	Brechstange	pie de cabra	piede di porco	breekijzer	łom	crowbar
 pierre	stone	Stein	piedra	pietra	steen	kamień	stone
@@ -1077,6 +1086,7 @@ planche à repasser	ironing board	Bügelbrett	tabla de planchar	asse da stiro	st
 planche à roulettes	skateboard	Skateboard	monopatín	skateboard	skateboard	deskorolka	FIX: skateboard
 plante	plant	Pflanze	planta	pianta	plant	roślina	FIX: plant (not sole of the foot)
 plante d'intérieur	houseplant	Zimmerpflanze	planta de interior	pianta da appartamento	kamerplant	roślina doniczkowa	FIX: houseplant
+plante en pot	potted plant	Topfpflanze					FIX: potted plant
 plaque	sheet	Platte	placa	lastra	plaat	płyta	FIX: plate, sheet (of metal)
 plaque d'immatriculation	license plate	Nummernschild	matrícula	targa	kentekenplaat	tablica rejestracyjna	FIX: vehicle number plate
 plaque de cuisson	hob	Kochfeld	placa de cocina	piano cottura	kookplaat	płyta kuchenna	FIX: cooktop, hob
@@ -1358,7 +1368,9 @@ tampon	rubber stamp	Stempel	sello	timbro	stempel	pieczątka	FIX: rubber stamp
 tank	tank	Panzer	tanque	carro armato	tank	czołg	FIX: military tank
 tapis	rug	Teppich	alfombra	tappeto	vloerkleed	dywan	FIX: carpet, rug
 tapis de course	treadmill	Laufband	cinta de correr	tapis roulant	loopband	bieżnia	FIX: treadmill
+tapis noir	black mat	schwarze Matte					FIX: black mat
 tapis roulant	moving walkway	Laufband	pasillo rodante	tapis roulant	rolpad	ruchomy chodnik	FIX: moving walkway
+tapis vert	green mat	grüne Matte					FIX: green mat
 tapisserie	tapestry	Wandteppich	tapiz	arazzo	wandtapijt	gobelin	FIX: tapestry
 tarte	tart	Tarte	tarta	crostata	taart	tarta	FIX: tart, pie
 tasse	cup	Tasse	taza	tazza	kop	filiżanka	cup
@@ -1372,6 +1384,7 @@ tennis	tennis	Tennis	tenis	tennis	tennis	tenis	FIX: tennis (sport)
 tente	tent	Zelt	tienda de campaña	tenda	tent	namiot	FIX: tent
 tenue	outfit	Kleidung	atuendo	tenuta	kleding	strój	FIX: outfit, clothing
 terrain	field	Spielfeld	campo	campo	veld	boisko	FIX: sports field, pitch
+terrain de baseball	baseball field	Baseballfeld					FIX: baseball field
 texte	text	Text	texto	testo	tekst	tekst	FIX: written text
 thermomètre	thermometer	Thermometer	termómetro	termometro	thermometer	termometr	FIX: thermometer
 thon	tuna	Thunfisch	atún	tonno	tonijn	tuńczyk	tuna
@@ -1479,6 +1492,7 @@ WC	toilet	Toilette	aseo	bagno	wc	toaleta	FIX: toilet (room)
 webcam	webcam	Webcam	cámara web	webcam	webcam	kamera internetowa	FIX: webcam
 yacht	yacht	Jacht	yate	yacht	jacht	jacht	FIX: yacht
 yaourt	yoghurt	Joghurt	yogur	yogurt	yoghurt	jogurt	FIX: yoghurt
+zebra	-	Zebra					FIX: zebra, misspelt zèbre (no English: else a scan's French "zebra" would pass as right)
 zoom	zoom	Zoom	zoom	zoom	zoom	zoom	FIX: zoom (lens)
 âne	donkey	Esel	burro	asino	ezel	osioł	FIX: donkey
 échappatoire	loophole	Ausweg	escapatoria	scappatoia	uitweg	wyjście awaryjne	FIX: way out, loophole

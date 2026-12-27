@@ -44,40 +44,27 @@ double iou(Box a, Box b) {
   return (best, score);
 }
 
-/// The second scan's [name] (in [into]) as the translation of [word], when
-/// the glossary, as the referee, agrees they mean the same; else null. In
-/// English the name must be one of the word's Wiktionary senses; in another
-/// language either its English (from [main], the glossary of [into]) is, or
-/// it is the glossary's own translation of [word] into [into].
-///
-/// Knowing only the name's head is no agreement: Schranktür is a door (≈),
-/// but porte doesn't mean Schranktür. When only the head of [word] is known
-/// (red chair → chair), a name can agree with no more than that head, so the
-/// translation stays partial ("≈ Stuhl").
-Translation? referee({
+/// Whether the second scan's [name] (in [into]) translates [word]: the
+/// glossary is the referee. Either it is the glossary's own translation, or
+/// its English (from [main], the glossary of [into]) is one of the word's
+/// Wiktionary senses and both are singular or both plural (arbre isn't
+/// Bäume). A name [main] doesn't know whole (Schranktür for porte) doesn't
+/// agree.
+bool agrees({
   required Glossary learn,
   required Glossary? main,
   required String into,
   required String word,
   required String name,
 }) {
-  final Translation? en = into == 'en'
-      ? Translation(name)
-      : main?.translate(name, 'en');
-  if (en != null &&
-      !en.partial &&
-      learn.senses(word).contains(norm(en.text))) {
-    // For English, the sense is the whole word itself, never its head.
-    final head =
-        learn.language != 'en' &&
-        (learn.translate(word, 'en')?.partial ?? false);
-    return Translation(name, partial: head);
-  }
-  final mine = learn.translate(word, into);
+  final mine = learn.translate(word, into, main);
   if (mine != null && !mine.english && norm(mine.text) == norm(name)) {
-    return Translation(name, partial: mine.partial);
+    return true;
   }
-  return null;
+  final en = into == 'en' ? main?.lemma(name) ?? name : main?.english(name);
+  return en != null &&
+      learn.senses(word).contains(norm(en)) &&
+      learn.isPlural(word) == (main?.isPlural(name) ?? false);
 }
 
 /// What the word card shows for one object, and how it was chosen.
@@ -100,7 +87,7 @@ class Choice {
 
 /// The card's translation of [word] (at [box]) into [into]: the second
 /// scan's name at the same spot when the referee agrees, else the glossary
-/// chain (exact → plural's word → ≈ head → EN → nothing). [second] empty or
+/// chain (exact → plural → EN → nothing). [second] empty or
 /// null means there was no second scan.
 Choice chooseTranslation({
   required Glossary learn,
@@ -112,19 +99,11 @@ Choice chooseTranslation({
 }) {
   final (m, s) = bestMatch(box, second ?? const []);
   final name = m != null && s >= matchIou ? m.name : null;
-  if (name != null) {
-    final agreed = referee(
-      learn: learn,
-      main: main,
-      into: into,
-      word: word,
-      name: name,
-    );
-    if (agreed != null) {
-      return Choice(agreed, Level.scan, scanName: name, agreed: true);
-    }
+  if (name != null &&
+      agrees(learn: learn, main: main, into: into, word: word, name: name)) {
+    return Choice(Translation(name), Level.scan, scanName: name, agreed: true);
   }
-  final (t, level) = learn.lookup(word, into);
+  final (t, level) = learn.lookup(word, into, main);
   return Choice(t, level, scanName: name);
 }
 
@@ -144,16 +123,13 @@ class SecondScan {
     required this.into,
     required Future<List<Named>> scan,
     required Future<Glossary> learn,
-    Future<Glossary>? main,
+    required Future<Glossary> main,
   }) {
     done = () async {
       final (objects, l, m) = await (
         scan.then<List<Named>?>((v) => v, onError: (_) => null),
         learn.then<Glossary?>((v) => v, onError: (_) => null),
-        (main ?? Future<Glossary?>.value()).then<Glossary?>(
-          (v) => v,
-          onError: (_) => null,
-        ),
+        main.then<Glossary?>((v) => v, onError: (_) => null),
       ).wait;
       _objects = objects ?? const [];
       _learn = l;
@@ -231,7 +207,7 @@ class PhotoScans<T> {
       into: into,
       scan: secondScan(jpeg, into),
       learn: glossary(learn),
-      main: into == 'en' ? null : glossary(into),
+      main: glossary(into),
     );
     return result;
   }

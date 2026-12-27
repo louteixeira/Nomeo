@@ -25,8 +25,19 @@ void main() {
       expect(de.translate('Boden', 'en'), const Translation('floor'));
     });
 
-    test('maps a plural to its word', () {
-      expect(de.translate('Böden', 'it'), const Translation('pavimento'));
+    test('translates a plural as a plural, or not at all', () {
+      final it = Glossary.parse(
+        'it',
+        '#\ten\npavimento\tfloor\n=pavimenti\tpavimento\n',
+      );
+      expect(de.translate('Böden', 'it', it), const Translation('pavimenti'));
+      expect(de.lookup('Böden', 'it', it).$2, Level.base);
+      // The plural isn't known: not the singular.
+      expect(de.translate('Böden', 'fr'), isNull);
+      expect(
+        de.translate('Böden', 'fr', Glossary.parse('fr', '#\ten\nsol\tfloor\n')),
+        isNull,
+      );
     });
 
     test('forgives the case Mirage wrote it in', () {
@@ -34,47 +45,13 @@ void main() {
       expect(de.translate(' Boden ', 'fr'), const Translation('sol'));
     });
 
-    test('falls back to a compound\'s last part, marked partial', () {
-      expect(
-        de.translate('Toilettenpapierrolle', 'fr'),
-        const Translation('rouleau', partial: true),
-      );
-      // The longest known ending wins (Waschbecken, not Becken).
-      expect(
-        de.translate('Keramikwaschbecken', 'en'),
-        const Translation('sink', partial: true),
-      );
+    test('never gives only part of a name', () {
+      expect(de.translate('Toilettenpapierrolle', 'fr'), isNull);
+      final fr = Glossary.parse('fr', '#\ten\tde\ntapis\tcarpet\tTeppich\n');
+      expect(fr.translate('tapis vert', 'de'), isNull);
+      final pl = Glossary.parse('pl', '#\ten\tde\ndrzwi\tdoor\tTür\n');
+      expect(pl.translate('drewniane drzwi', 'de'), isNull);
     });
-
-    test(
-      'falls back to a phrase\'s head noun, on the side the language puts it',
-      () {
-        final fr = Glossary.parse('fr', '#\ten\tit\nporte\tdoor\tporta\n');
-        expect(
-          fr.translate('porte en bois', 'it'),
-          const Translation('porta', partial: true),
-        );
-        final en = Glossary.parse('en', '#\tit\tde\ndoor\tporta\tTür\n');
-        expect(
-          en.translate('wooden door', 'de'),
-          const Translation('Tür', partial: true),
-        );
-        // Polish adjectives come before or after.
-        final pl = Glossary.parse(
-          'pl',
-          '#\ten\tde\ndrzwi\tdoor\tTür\n'
-              'lampa\tlamp\tLampe\n',
-        );
-        expect(
-          pl.translate('drewniane drzwi', 'de'),
-          const Translation('Tür', partial: true),
-        );
-        expect(
-          pl.translate('lampa sufitowa', 'de'),
-          const Translation('Lampe', partial: true),
-        );
-      },
-    );
 
     test(
       'shows the English meaning, marked, when the main language has none',
@@ -86,12 +63,38 @@ void main() {
       },
     );
 
-    test('never guesses: unknown words and short endings give nothing', () {
+    test('never guesses: unknown words give nothing', () {
       expect(de.translate('Xylofrumpf', 'fr'), isNull);
       expect(de.translate('', 'fr'), isNull);
-      // Only languages that compound head-last split words.
-      final fr = Glossary.parse('fr', '#\ten\tde\nrouleau\troll\tRolle\n');
-      expect(fr.translate('superrouleau', 'de'), isNull);
+    });
+  });
+
+  group('plural', () {
+    String? plural(String code, String word, List<String> listed) =>
+        Glossary.parse(
+          code,
+          ['#\ten', '$word\tx', for (final f in listed) '=$f\t$word'].join('\n'),
+        ).plural(word);
+
+    test('takes the only one listed, the regular one or the nominative', () {
+      expect(plural('fr', 'cheval', ['chevaux']), 'chevaux');
+      expect(plural('fr', 'document', ['documens', 'documents']), 'documents');
+      expect(plural('de', 'Turnschuh', ['Turnschuhe', 'Turnschuhen']),
+          'Turnschuhe');
+      expect(plural('pl', 'obraz', ['obrazach', 'obrazami', 'obrazy']), 'obrazy');
+    });
+
+    test('keeps nouns that don\'t change', () {
+      expect(plural('de', 'Rahmen', []), 'Rahmen');
+      expect(plural('fr', 'tapis', []), 'tapis');
+      expect(plural('en', 'scissors', []), 'scissors');
+      expect(plural('it', 'caffè', []), 'caffè');
+    });
+
+    test('is unknown rather than guessed', () {
+      expect(plural('de', 'Bank', ['Banken', 'Bänke']), isNull);
+      expect(plural('de', 'Hügel', ['Hügeln']), isNull);
+      expect(plural('de', 'Rolle', []), isNull);
     });
   });
 
@@ -136,13 +139,16 @@ void main() {
       expect(fr.translate('voie ferrée', 'de')?.text, 'Gleis');
     });
 
+    late final all = {
+      for (final c in ['de', 'fr', 'es', 'it', 'nl', 'pl', 'en']) c: asset(c),
+    };
     for (final code in ['de', 'fr', 'es', 'it', 'nl', 'pl', 'en']) {
       test('$code finds most of Mirage\'s names in every main language', () {
-        final g = asset(code);
+        final g = all[code]!;
         final words = names[code]!.keys.cast<String>().toList();
         for (final into in ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl']) {
           if (into == code) continue;
-          final found = words.where((w) => g.translate(w, into) != null);
+          final found = words.where((w) => g.translate(w, into, all[into]) != null);
           expect(
             found.length / words.length,
             greaterThan(0.6),

@@ -122,7 +122,7 @@ burrito	burrito	Burrito	burrito	burrito	burrito	burrito	FIX: burrito (food)
 but	shoe	Schuh	chaussure	zapato	scarpa	schoen	shoe
 butelka	bottle	Flasche	bouteille	botella	bottiglia	fles	bottle
 butla	gas cylinder	Gasflasche	bouteille de gaz	bombona	bombola	gasfles	FIX: gas cylinder
-buty sportowe	sneaker	Turnschuh	basket	zapatilla	scarpa da ginnastica	sneaker	FIX: sports shoe, singular (name is plural)
+buty sportowe	sports shoes	Sportschuhe	chaussures de sport	zapatillas deportivas	scarpe sportive	sportschoenen	FIX: sports shoes (plural)
 bułka	bread roll	Brötchen	petit pain	panecillo	panino	broodje	FIX: bread roll
 bydło	cattle	Rindvieh	bétail	ganado	bovini	rundvee	cattle
 bydło domowe	cattle	Rindvieh	bétail	ganado	bovini	rundvee	cattle
@@ -207,6 +207,7 @@ drabina	ladder	Leiter	échelle	escalera	scala	ladder	FIX: ladder
 drapacz	skyscraper	Wolkenkratzer	gratte-ciel	rascacielos	grattacielo	wolkenkrabber	skyscraper
 drapacz chmur	skyscraper	Wolkenkratzer	gratte-ciel	rascacielos	grattacielo	wolkenkrabber	skyscraper
 drapieżnik	predator	Raubtier	prédateur	depredador	predatore	roofdier	FIX: predatory animal
+drewniana podłoga	wooden floor	Holzboden					FIX: wooden floor
 drewniane drzwi	wooden door	Holztür	porte en bois	puerta de madera	porta di legno	houten deur	FIX: wooden door
 drewniany blat	wooden countertop	Holzarbeitsplatte	plan de travail en bois	encimera de madera	piano di lavoro in legno	houten werkblad	FIX: wooden kitchen countertop
 drewniany płot	wooden fence	Holzzaun	clôture en bois	valla de madera	staccionata	houten hek	FIX: wooden fence
@@ -312,6 +313,8 @@ gotówka	cash	Bargeld	liquide	efectivo	contanti	contanten	cash
 gołąb	pigeon	Taube	pigeon	paloma	piccione	duif	pigeon
 gość	guest	Gast	invité	invitado	ospite	gast	FIX: guest, visitor
 goździk	carnation	Nelke	œillet	clavel	garofano	anjer	carnation (flower)
+gracz		Spieler					FIX: player (male or general)
+gracz baseballa	baseball player	Baseballspieler					FIX: baseball player
 gramofon	record player	Plattenspieler	tourne-disque	tocadiscos	giradischi	platenspeler	FIX: record player
 granat	pomegranate	Granatapfel	grenade	granada	melagrana	granaatappel	pomegranate
 grat	piece of junk	Gerümpel	vieillerie	trasto	cianfrusaglia	rommel	FIX: piece of junk
@@ -636,6 +639,7 @@ lodówka	refrigerator	Kühlschrank	réfrigérateur	frigorífico	frigorifero	koel
 lodówka turystyczna	cooler	Kühlbox	glacière	nevera portátil	borsa frigo	koelbox	FIX: cool box
 log	log	Log	loch	corredera	solcometro	log	FIX: ship's log
 logo	logo	Logo	logo	logo	logotipo	logo	FIX: logo, trademark symbol
+lokomotywa parowa	steam locomotive	Dampflokomotive					FIX: steam locomotive
 lornetka	binoculars	Fernglas	jumelles	prismáticos	binocolo	verrekijker	FIX: binoculars
 loża	box	Loge	loge	palco	palco	loge	FIX: theatre box
 lufa	barrel	Lauf	canon	cañón	canna	loop	gun barrel
@@ -780,6 +784,7 @@ obsada	cast	Besetzung	distribution	reparto	cast	rolbezetting	FIX: cast of actors
 obudowa	casing	Gehäuse	boîtier	carcasa	involucro	behuizing	FIX: enclosure of a device
 obuwie	footwear	Schuhwerk	chaussures	calzado	calzature	schoeisel	FIX: footwear
 obój	oboe	Oboe	hautbois	oboe	oboe	hobo	oboe
+ocean		Ozean					FIX: ocean
 ocet	vinegar	Essig	vinaigre	vinagre	aceto	azijn	vinegar
 oczyszczacz	air purifier	Luftreiniger	purificateur d'air	purificador de aire	purificatore d'aria	luchtreiniger	FIX: (air) purifier
 odkurzacz	vacuum cleaner	Staubsauger	aspirateur	aspiradora	aspirapolvere	stofzuiger	vacuum cleaner
@@ -993,6 +998,7 @@ ptaszek	tick	Häkchen	coche	marca de verificación	segno di spunta	vinkje	FIX: t
 puchar	trophy	Pokal	coupe	copa	coppa	beker	FIX: trophy cup
 pudding	pudding	Pudding	pudding	pudin	budino	pudding	FIX: pudding dessert
 pudełko	box	Schachtel	boîte	caja	scatola	doos	FIX: small box
+pudełko kartonowe	cardboard box	Karton					FIX: cardboard box
 pudło	box	Karton	carton	caja	scatolone	doos	FIX: large box
 puf	pouf	Sitzpuff	pouf	puf	pouf	poef	FIX: pouf footstool
 pula	pot	Pot	cagnotte	bote	montepremi	pot	FIX: pot, pool of money
@@ -1048,6 +1054,7 @@ rower	bicycle	Fahrrad	vélo	bicicleta	bicicletta	fiets	bicycle
 rozruch	startup	Inbetriebnahme	démarrage	arranque	avviamento	opstart	FIX: starting up a machine
 rozwidlenie	fork	Gabelung	bifurcation	bifurcación	biforcazione	splitsing	FIX: fork in a road
 roślina	plant	Pflanze	plante	planta	pianta	plant	plant
+roślina doniczkowa	potted plant	Topfpflanze					FIX: potted plant
 roślina zielna	herbaceous plant	krautige Pflanze	plante herbacée	planta herbácea	pianta erbacea	kruidachtige plant	FIX: herbaceous plant
 rożek	ice cream cone	Eistüte	cornet	cucurucho	cono	hoorntje	FIX: ice cream cone
 rożen	spit	Spieß	broche	asador	spiedo	spit	roasting spit
@@ -1134,6 +1141,7 @@ smok	dragon	Drache	dragon	dragón	drago	draak	dragon
 smoking	tuxedo	Smoking	smoking	esmoquin	smoking	smoking	FIX: tuxedo
 smoothie	smoothie	Smoothie	smoothie	batido	frullato	smoothie	FIX: smoothie (drink)
 smycz	leash	Leine	laisse	correa	guinzaglio	riem	FIX: dog leash
+sneakersy	sneakers	Turnschuhe					FIX: sneakers (plural)
 snowboard	snowboard	Snowboard	snowboard	snowboard	snowboard	snowboard	FIX: snowboard
 soda	baking soda	Natron	bicarbonate de soude	bicarbonato	bicarbonato	zuiveringszout	FIX: baking soda
 sofa	sofa	Sofa	canapé	sofá	divano	bank	sofa
@@ -1445,6 +1453,7 @@ zero	zero	Null	zéro	cero	zero	nul	zero
 zespół	team	Team	équipe	equipo	squadra	team	FIX: team of people
 zeszyt	notebook	Heft	cahier	cuaderno	quaderno	schrift	FIX: exercise book
 zgięcie	fold	Knick	pli	pliegue	piega	vouw	FIX: bend, crease, fold
+zielona fasola	green beans	grüne Bohnen					FIX: green beans
 zielony	dollar	Dollar	dollar	dólar	dollaro	dollar	US dollar (slang)
 ziemia	soil	Erde	terre	tierra	terra	aarde	FIX: soil, earth on the ground
 ziemniak	potato	Kartoffel	pomme de terre	patata	patata	aardappel	potato
@@ -1456,6 +1465,7 @@ zmywarka	dishwasher	Spülmaschine	lave-vaisselle	lavavajillas	lavastoviglie	vaat
 znacznik	marker	Markierung	marqueur	marcador	indicatore	markering	FIX: marker, label
 znak	sign	Schild	panneau	señal	cartello	bord	FIX: sign (road sign, signboard)
 znak drogowy	road sign	Verkehrszeichen	panneau de signalisation	señal de tráfico	segnale stradale	verkeersbord	FIX: road sign
+znak uliczny	street sign	Straßenschild					FIX: street sign
 zszywacz	stapler	Hefter	agrafeuse	grapadora	spillatrice	nietmachine	FIX: stapler
 zupa	soup	Suppe	soupe	sopa	zuppa	soep	FIX: soup
 zwierciadło	mirror	Spiegel	miroir	espejo	specchio	spiegel	mirror
@@ -1467,7 +1477,7 @@ zwolennik	supporter	Anhänger	partisan	partidario	sostenitore	aanhanger	FIX: sup
 zwój	scroll	Schriftrolle	rouleau	rollo	rotolo	boekrol	FIX: scroll
 złom	scrap metal	Schrott	ferraille	chatarra	rottame	schroot	FIX: scrap metal
 złota rybka	goldfish	Goldfisch	poisson rouge	pez de colores	pesce rosso	goudvis	FIX: goldfish
-złote nogi	gold leg	goldenes Bein	pied doré	pata dorada	gamba dorata	gouden poot	FIX: gold furniture leg, singular (name is plural; unclear what object)
+złote nogi	gold legs	goldene Beine	pieds dorés	patas doradas	gambe dorate	gouden poten	FIX: gold furniture legs (plural)
 łabędź	swan	Schwan	cygne	cisne	cigno	zwaan	swan
 łapa	paw	Pfote	patte	pata	zampa	poot	animal's paw
 ława	coffee table	Couchtisch	table basse	mesa de centro	tavolino da salotto	salontafel	FIX: coffee table

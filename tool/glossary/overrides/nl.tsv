@@ -849,6 +849,7 @@ notitieboek	notebook	Notizbuch	carnet	libreta	taccuino	notes	FIX: notebook
 nummerbord	license plate	Nummernschild	plaque d'immatriculation	matrícula	targa	tablica rejestracyjna	FIX: vehicle number plate
 nummerplaat	license plate	Nummernschild	plaque d'immatriculation	matrícula	targa	tablica rejestracyjna	FIX: vehicle number plate
 obstakel	obstacle	Hindernis	obstacle	obstáculo	ostacolo	przeszkoda	obstacle
+oceaan		Ozean					FIX: ocean
 octopus	octopus	Krake	pieuvre	pulpo	polpo	ośmiornica	FIX: octopus
 oester	oyster	Auster	huître	ostra	ostrica	ostryga	oyster
 olifant	elephant	Elefant	éléphant	elefante	elefante	słoń	elephant
@@ -1175,6 +1176,7 @@ speen	pacifier	Schnuller	tétine	chupete	ciuccio	smoczek	FIX: baby's dummy
 speer	spear	Speer	lance	lanza	lancia	włócznia	FIX: spear
 speld	pin	Stecknadel	épingle	alfiler	spillo	szpilka	pin (fastener)
 speldje	pin badge	Anstecker	pin's	pin	spilla	przypinka	FIX: pin badge
+speler		Spieler					FIX: player
 spiegel	mirror	Spiegel	miroir	espejo	specchio	lustro	mirror
 spies	skewer	Spieß	brochette	brocheta	spiedino	szpikulec	FIX: skewer
 spijker	nail	Nagel	clou	clavo	chiodo	gwóźdź	nail (fastener)
@@ -1224,7 +1226,7 @@ stopcontact	socket	Steckdose	prise	enchufe	presa	gniazdko	electrical socket
 stoplicht	traffic light	Ampel	feu de circulation	semáforo	semaforo	sygnalizator	FIX: traffic light
 straal	ray	Strahl	rayon	rayo	raggio	promień	ray, beam
 straatlantaarn	street light	Straßenlaterne	lampadaire	farola	lampione	latarnia uliczna	FIX: street light
-straatlantaarns	street light	Straßenlaterne	lampadaire	farola	lampione	latarnia uliczna	FIX: street light, singular (name is plural)
+straatlantaarns	street lights	Straßenlaternen	lampadaires	farolas	lampioni	latarnie uliczne	FIX: street lights (plural)
 strijdbijl	battle axe	Streitaxt	hache de guerre	hacha de guerra	ascia da guerra	topór bojowy	FIX: battle axe
 strijkplank	ironing board	Bügelbrett	planche à repasser	tabla de planchar	asse da stiro	deska do prasowania	FIX: ironing board
 strijkstok	bow	Bogen	archet	arco	arco	smyczek	violin bow

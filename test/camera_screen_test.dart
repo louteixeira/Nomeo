@@ -87,7 +87,7 @@ void main() {
   // belong to that test's fake clock and never arrive in the next.
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    await Future.wait([loadGlossary('de'), loadGlossary('fr')]);
+    await Future.wait([loadGlossary('de'), loadGlossary('fr'), loadGlossary('en')]);
   });
 
   setUp(() {

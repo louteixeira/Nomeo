@@ -6,7 +6,7 @@ import 'dart:io' show gzip;
 
 /// What a word means in the reader's main language, from the glossary.
 class Translation {
-  const Translation(this.text, {this.english = false, this.partial = false});
+  const Translation(this.text, {this.english = false});
 
   final String text;
 
@@ -14,30 +14,23 @@ class Translation {
   /// marked "EN".
   final bool english;
 
-  /// Only part of the name was found: a compound's last part
-  /// (Toilettenpapierrolle → Rolle) or a phrase's head noun (porte en bois
-  /// → porte). The card shows it as "≈ …".
-  final bool partial;
-
   @override
   bool operator ==(Object other) =>
       other is Translation &&
       other.text == text &&
-      other.english == english &&
-      other.partial == partial;
+      other.english == english;
 
   @override
-  int get hashCode => Object.hash(text, english, partial);
+  int get hashCode => Object.hash(text, english);
 
   @override
-  String toString() =>
-      'Translation($text${english ? ', EN' : ''}${partial ? ', partial' : ''})';
+  String toString() => 'Translation($text${english ? ', EN' : ''})';
 }
 
-/// Which step of the chain gave a translation: the word's own row, its
-/// plural's word, its head ("≈"), the English stand-in ("EN"), or nothing
+/// Which step of the chain gave a translation: the word's own row, the plural
+/// of its singular's translation, the English stand-in ("EN"), or nothing
 /// (only "Look up"). [scan] is the second scan's name (lib/translation.dart).
-enum Level { exact, base, head, en, lookup, scan }
+enum Level { exact, base, en, lookup, scan }
 
 /// How sense words and scan names are compared: lowercase, no leading
 /// article, single spaces. tool/glossary/build.py's norm() is the same.
@@ -84,13 +77,19 @@ class Glossary {
   /// ground|soil|…|attic): what a second scan's name may agree with.
   final Map<String, String> _senses;
 
-  /// Languages whose compounds put the head last, so that the end of an
-  /// unknown word can stand for it (Toilettenpapierrolle → Rolle).
-  static const _compounding = {'de', 'nl'};
+  /// Per plural asked for: [plural]'s answer.
+  final _plurals = <String, String?>{};
 
-  /// Languages whose phrases put the head noun last (wooden door); in the
-  /// others it comes first (porte en bois, lampa sufitowa).
-  static const _headLast = {'de', 'nl', 'en'};
+  /// Nouns that keep their form in the plural (Rahmen, tapis, paraguas,
+  /// scissors, caffè), by their ending. Only asked for a known word whose
+  /// plural Wiktionary doesn't list; other languages have no such rule.
+  static final _invariant = {
+    'de': RegExp(r'(chen|lein|el|en|er)$'),
+    'fr': RegExp(r'[sxz]$'),
+    'es': RegExp(r's$'),
+    'en': RegExp(r'[^s]s$'),
+    'it': RegExp(r'[^aeiou]$'),
+  };
 
   /// Reads the gzipped asset.
   factory Glossary.decode(String language, List<int> gz) =>
@@ -119,82 +118,106 @@ class Glossary {
     return Glossary._(language, columns, rows, forms, senses);
   }
 
-  /// [word] (as Mirage wrote it) in the main language [into]: its own
-  /// entry, its plural's word, or else its head (a compound's last part, a
-  /// phrase's head noun), marked [Translation.partial]. Without a word in
-  /// [into], the English meaning, marked [Translation.english]. Null when
-  /// the glossary has nothing; never a guess.
-  Translation? translate(String word, String into) => lookup(word, into).$1;
+  /// [word] (as Mirage wrote it) in the main language [into]. Strict: the
+  /// whole word or nothing, never only its head (tapis vert is no Teppich),
+  /// and a plural only as a plural (baskets → Turnschuhe, never Turnschuh),
+  /// which takes [main], the glossary of [into]. Without a word in [into],
+  /// the English meaning, marked [Translation.english]. Null when the
+  /// glossary has nothing; never a guess.
+  Translation? translate(String word, String into, [Glossary? main]) =>
+      lookup(word, into, main).$1;
 
   /// [translate], and the [Level] it ended at.
-  (Translation?, Level) lookup(String word, String into) {
-    final w = _clean(word);
-    if (w.isEmpty) return (null, Level.lookup);
-    final (cells, level) = switch (_row(w)) {
-      (final key, final viaForm)? => (
-        _rows[key]!.split('\t'),
-        viaForm ? Level.base : Level.exact,
-      ),
-      null => (_head(w), Level.head),
-    };
-    if (cells == null) return (null, Level.lookup);
-    return _pick(cells, into, level);
+  (Translation?, Level) lookup(String word, String into, [Glossary? main]) {
+    const none = (null, Level.lookup);
+    final row = _row(_clean(word));
+    if (row == null) return none;
+    final text = _cell(row.$1, into);
+    if (row.$2) {
+      final many = text.isEmpty ? null : main?.plural(text);
+      return many == null ? none : (Translation(many), Level.base);
+    }
+    if (text.isNotEmpty) return (Translation(text), Level.exact);
+    final en = _cell(row.$1, 'en');
+    return en.isEmpty ? none : (Translation(en, english: true), Level.en);
   }
 
-  /// Every English word [word] may mean: its Wiktionary senses' words and
-  /// the glossary's own English (also through its head). For English, the
-  /// word itself. The second scan's referee (lib/translation.dart).
+  /// The singular of [word], or [word] itself; null when it isn't known.
+  String? lemma(String word) => _row(_clean(word))?.$1;
+
+  /// Whether [word] is the plural of a known word.
+  bool isPlural(String word) => _row(_clean(word))?.$2 ?? false;
+
+  /// The English of [word]'s singular; null when there is none.
+  String? english(String word) {
+    final row = _row(_clean(word));
+    final en = row == null ? '' : _cell(row.$1, 'en');
+    return en.isEmpty ? null : en;
+  }
+
+  /// The plural of [word], a word of [language]; null when it isn't known
+  /// for sure (none or several listed).
+  String? plural(String word) => _plurals.putIfAbsent(word, () {
+    if (!_rows.containsKey(word)) return _forms.containsKey(word) ? word : null;
+    var listed = [
+      for (final f in _forms.entries)
+        if (f.value == word) f.key,
+    ];
+    // Wiktionary lists the German dative too: Turnschuhe, Turnschuhen.
+    if (language == 'de') {
+      final all = listed.toSet();
+      listed = [
+        for (final f in listed)
+          if (!(f.endsWith('n') && all.contains(f.substring(0, f.length - 1))))
+            f,
+      ];
+    }
+    // And for some Polish words every case: obrazy, obrazach, obrazami…
+    if (language == 'pl' && listed.length > 1) {
+      listed.removeWhere((f) => RegExp(r'(ach|ami|om|ów)$').hasMatch(f));
+    }
+    if (listed.length == 1) {
+      // Only "Hügeln" listed: the dative of Hügel, or a plural like
+      // Kartoffeln? Wiktionary's list doesn't say.
+      final dative =
+          language == 'de' &&
+          RegExp(r'(el|er|^Ge.+e)$').hasMatch(word) &&
+          listed.single == '${word}n';
+      return dative ? null : listed.single;
+    }
+    if (listed.isEmpty) {
+      return (_invariant[language]?.hasMatch(word) ?? false) ? word : null;
+    }
+    // Old or female forms next to the regular one: documens, monas.
+    if (const {'en', 'fr', 'es'}.contains(language)) {
+      for (final regular in ['${word}s', '${word}es']) {
+        if (listed.contains(regular)) return regular;
+      }
+    }
+    return null;
+  });
+
+  /// Every English word [word]'s singular may mean: its Wiktionary senses'
+  /// words and the glossary's own English. For English, the word itself.
+  /// The second scan's referee (lib/translation.dart).
   Set<String> senses(String word) {
-    final w = _clean(word);
-    if (language == 'en') return {norm(w)};
-    final extra = _senses[_row(w)?.$1];
+    final w = lemma(word);
+    if (language == 'en') return {norm(w ?? word)};
+    final extra = _senses[w];
     return {
       if (extra != null) ...extra.split('|'),
-      if (translate(w, 'en') case final en?) norm(en.text),
+      if (english(word) case final en?) norm(en),
     };
   }
 
   static String _clean(String word) =>
       word.trim().replaceAll(RegExp(r'\s+'), ' ');
 
-  /// The row of [w]'s longest known head: for a phrase, its words from the
-  /// head side (toilet paper roll → paper roll → roll; rolka papieru
-  /// toaletowego → rolka), then for Polish, whose adjectives may come
-  /// first, from the other side (drewniane drzwi → drzwi); for a compound,
-  /// its longest known ending of at least 3 letters (Papierrolle, Rolle).
-  List<String>? _head(String w) {
-    final words = w.split(' ');
-    if (words.length > 1) {
-      final last = _headLast.contains(language);
-      for (final fromEnd in [last, if (language == 'pl') !last]) {
-        for (var n = words.length - 1; n >= 1; n--) {
-          final part = fromEnd
-              ? words.sublist(words.length - n)
-              : words.sublist(0, n);
-          if (_cells(part.join(' ')) case final cells?) return cells;
-        }
-      }
-      return _compounding.contains(language) ? _head(words.last) : null;
-    }
-    if (_compounding.contains(language)) {
-      for (var i = 2; i <= w.length - 3; i++) {
-        final tail = w.substring(i);
-        final cells = _cells(tail[0].toUpperCase() + tail.substring(1));
-        if (cells != null) return cells;
-      }
-    }
-    return null;
-  }
-
-  List<String>? _cells(String w) => switch (_row(w)) {
-    (final key, _)? => _rows[key]!.split('\t'),
-    null => null,
-  };
-
   /// The row key for [w] and whether it came through a plural: as written,
   /// capitalised (Mirage sometimes writes German nouns in lowercase) or
   /// lowercased, each also through its plural.
   (String, bool)? _row(String w) {
+    if (w.isEmpty) return null;
     final variants = {w, w[0].toUpperCase() + w.substring(1), w.toLowerCase()};
     for (final v in variants) {
       if (_rows.containsKey(v)) return (v, false);
@@ -204,20 +227,12 @@ class Glossary {
     return null;
   }
 
-  (Translation?, Level) _pick(List<String> cells, String into, Level level) {
-    String cell(String code) {
-      final i = _columns.indexOf(code);
-      return i >= 0 && i < cells.length ? cells[i] : '';
-    }
-
-    final partial = level == Level.head;
-    final main = cell(into);
-    if (main.isNotEmpty) return (Translation(main, partial: partial), level);
-    final en = cell('en');
-    if (en.isNotEmpty && into != 'en') {
-      return (Translation(en, english: true, partial: partial), Level.en);
-    }
-    return (null, Level.lookup);
+  /// The cell of row [key] in the language [code]; empty when it has none.
+  String _cell(String key, String code) {
+    final i = _columns.indexOf(code);
+    if (i < 0) return '';
+    final cells = _rows[key]!.split('\t');
+    return i < cells.length ? cells[i] : '';
   }
 }
 

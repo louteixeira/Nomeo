@@ -388,7 +388,6 @@ class _CameraScreenState extends State<CameraScreen>
       text: t.text,
       language: t.english ? 'en' : second.into,
       level: choice.level.name,
-      partial: t.partial,
     );
   }
 
@@ -672,9 +671,7 @@ class _CameraScreenState extends State<CameraScreen>
                     // while the second scan runs.
                     onLookUp:
                         choice != null &&
-                            (translation == null ||
-                                translation.english ||
-                                translation.partial)
+                            (translation == null || translation.english)
                         ? () => _lookUp(sel)
                         : null,
                     details: _labels[sel].details,
