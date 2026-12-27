@@ -171,7 +171,8 @@ class SecondScan {
 /// learning language (its result gives the stickers), then the second in
 /// the main language (its [second] gives the card's translation). A run
 /// started meanwhile (a language change, another photo) makes an older
-/// run's results drop out.
+/// run's results drop out. Until a run's first scan succeeds, [second] stays
+/// the one that goes with the stickers still on screen.
 class PhotoScans<T> {
   PhotoScans({
     required this.firstScan,
@@ -185,17 +186,24 @@ class PhotoScans<T> {
 
   int _run = 0;
 
-  /// The current run's second scan, once its first scan is done.
-  SecondScan? second;
+  /// The second scan that goes with the latest first scan that succeeded.
+  SecondScan? get second => _second;
+  SecondScan? _second;
 
   /// Scans [jpeg] in [learn], then starts the second scan in [into]. Null
-  /// when a newer run started before the first scan finished.
+  /// when a newer run started before the first scan finished or failed. When
+  /// the newest run's first scan fails, [second] stays as it was.
   Future<T?> run(Uint8List jpeg, String learn, String into) async {
     final run = ++_run;
-    second = null;
-    final result = await firstScan(jpeg, learn);
+    final T result;
+    try {
+      result = await firstScan(jpeg, learn);
+    } catch (_) {
+      if (run != _run) return null;
+      rethrow;
+    }
     if (run != _run) return null;
-    second = SecondScan(
+    _second = SecondScan(
       into: into,
       scan: secondScan(jpeg, into),
       learn: glossary(learn),
@@ -207,6 +215,6 @@ class PhotoScans<T> {
   /// Drops the current run (the photo is gone).
   void clear() {
     _run++;
-    second = null;
+    _second = null;
   }
 }

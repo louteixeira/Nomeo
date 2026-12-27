@@ -154,6 +154,36 @@ void main() {
       expect(seconds.keys, ['de']);
     });
 
+    test('a failed re-scan keeps the second scan of the stickers shown',
+        () async {
+      final first = scans.run(jpeg, 'de', 'en');
+      firsts['de']!.complete('stickers');
+      await first;
+      seconds['en']!.complete([(name: 'floor', box: here)]);
+      final shown = scans.second!;
+      await shown.done;
+
+      final rescan = scans.run(jpeg, 'fr', 'en');
+      expect(scans.second, shown);
+      final failed = expectLater(rescan, throwsStateError);
+      firsts['fr']!.completeError(StateError('engine'));
+      await failed;
+      expect(scans.second, shown);
+      expect(
+        scans.second!.choose('Boden', here)?.translation,
+        const Translation('floor'),
+      );
+    });
+
+    test('a failure of a dropped run is not reported', () async {
+      final old = scans.run(jpeg, 'de', 'en');
+      final fresh = scans.run(jpeg, 'fr', 'de');
+      firsts['de']!.completeError(StateError('engine'));
+      expect(await old, isNull);
+      firsts['fr']!.complete('French stickers');
+      expect(await fresh, 'French stickers');
+    });
+
     test('clear drops a run whose first scan is still out', () async {
       final run = scans.run(jpeg, 'de', 'en');
       scans.clear();

@@ -98,4 +98,24 @@ void main() {
     expect((card.translation?.text, card.translation?.level), ('cup', 'scan'));
     expect(card.pictures.single.translation?.language, 'en');
   });
+
+  test('addTranslation fills in the card and that photo\'s picture', () async {
+    const cupEn =
+        SavedTranslation(text: 'cup', language: 'en', level: 'scan');
+    final s = await WordStore.open(dir);
+    await save(s, 'p1');
+    await save(s, 'p2');
+    await s.addTranslation(
+        language: 'de', name: 'Tasse', photo: 'p1', translation: cupEn);
+    final again = await WordStore.open(dir);
+    final card = again.cards('de').single;
+    expect(card.translation?.text, 'cup');
+    expect([for (final p in card.pictures) p.translation?.text], ['cup', null]);
+
+    // A word deleted meanwhile stays deleted.
+    await again.delete(card);
+    await again.addTranslation(
+        language: 'de', name: 'Tasse', photo: 'p1', translation: cupEn);
+    expect((await WordStore.open(dir)).cards('de'), isEmpty);
+  });
 }

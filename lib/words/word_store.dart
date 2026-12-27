@@ -284,7 +284,7 @@ class WordStore {
             _cards.containsKey(key)) {
           return card;
         }
-        if (translation != null) card.translation = translation;
+        if (translation != null) _translate(card, photo, translation);
         if (wantsPicture || wantsScene) {
           final cut = await makeCutout(jpeg, object.box, object.outline,
               withScene: wantsScene);
@@ -314,6 +314,35 @@ class WordStore {
         await _write();
         return card;
       });
+
+  /// Adds the [translation] of a word saved from [photo] before it was known.
+  /// Does nothing when the word was deleted meanwhile.
+  Future<void> addTranslation({
+    required String language,
+    required String name,
+    required String photo,
+    required SavedTranslation translation,
+  }) =>
+      _serial(() async {
+        final card = _cards[wordKey(language, name)];
+        if (card == null) return;
+        _translate(card, photo, translation);
+        await _write();
+      });
+
+  /// Puts [translation] on [card] and on its picture from [photo], if any.
+  void _translate(WordCard card, String photo, SavedTranslation translation) {
+    card.translation = translation;
+    final i = card.pictures.indexWhere((p) => p.photo == photo);
+    if (i < 0) return;
+    final p = card.pictures[i];
+    card.pictures[i] = WordPicture(
+      file: p.file,
+      photo: p.photo,
+      details: p.details,
+      translation: translation,
+    );
+  }
 
   /// Removes a word and its cut-outs. Scenes stay for quizzes.
   Future<void> delete(WordCard card) => _serial(() async {

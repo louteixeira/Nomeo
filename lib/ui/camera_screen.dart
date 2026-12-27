@@ -274,6 +274,7 @@ class _CameraScreenState extends State<CameraScreen>
       _busy++;
       _scanError = null;
       _photo = bytes;
+      _scans.clear();
       _photoId = 'sample';
       _labels = const [];
       _selected = null;
@@ -314,6 +315,7 @@ class _CameraScreenState extends State<CameraScreen>
       if (!mounted) return;
       setState(() {
         _photo = bytes;
+        _scans.clear();
         _photoId = '${DateTime.now().microsecondsSinceEpoch}';
         _labels = const [];
         _selected = null;
@@ -365,17 +367,28 @@ class _CameraScreenState extends State<CameraScreen>
   /// The reader's own language, the translations'.
   String get _mainCode => widget.settings.mainLanguage(phoneLanguage()).code;
 
-  /// The selected word's card translation; null while the second scan runs.
-  Choice? _choice(int i) {
-    final second = _scans.second;
-    if (second == null || second.into != _mainCode) return null;
-    final o = _labels[i];
-    return second.choose(o.name, (
-      left: o.box.left,
-      top: o.box.top,
-      right: o.box.right,
-      bottom: o.box.bottom,
-    ));
+  /// [o]'s card translation from [second], the scan that goes with its
+  /// sticker; null while that scan runs. During a re-scan (or after a failed
+  /// one) the old stickers keep their old translations.
+  static Choice? _choose(SecondScan? second, MirageObject o) =>
+      second?.choose(o.name, (
+        left: o.box.left,
+        top: o.box.top,
+        right: o.box.right,
+        bottom: o.box.bottom,
+      ));
+
+  /// What to store for [o]: the translation its card shows, if any.
+  static SavedTranslation? _savedTranslation(
+      SecondScan? second, MirageObject o) {
+    final choice = _choose(second, o);
+    final t = choice?.translation;
+    if (second == null || choice == null || t == null) return null;
+    return SavedTranslation(
+      text: t.text,
+      language: t.english ? 'en' : second.into,
+      level: choice.level.name,
+    );
   }
 
   /// Opens the word on Wiktionary, in the browser (online, only on press).
@@ -401,10 +414,7 @@ class _CameraScreenState extends State<CameraScreen>
 
   /// Re-scans the frozen photo (both scans) after either language changed.
   Future<void> _setLanguage(Language language) async {
-    setState(() {
-      _language = language;
-      _scans.second = null;
-    });
+    setState(() => _language = language);
     widget.settings.language = language.code;
     _saveSettings();
     final photo = _photo;
@@ -461,13 +471,16 @@ class _CameraScreenState extends State<CameraScreen>
   });
 
   /// Saves a word in the background; the tick and the card update once stored.
-  Future<void> _saveWord(
-      MirageObject object, Language language, Choice? choice) async {
+  /// Saved while the second scan still runs, it gets its translation when
+  /// that scan is done, even if the photo is gone by then.
+  Future<void> _saveWord(MirageObject object, Language language) async {
     final store = _store, photo = _photo, photoId = _photoId;
+    final second = _scans.second;
     if (store == null || photo == null || photoId == null) return;
     // The word that ends the tips counts as the first one too, so a replay
     // shows the card again.
     final first = store.length == 0 || !widget.settings.tipsDone;
+    final pending = second != null && !second.ready;
     try {
       final card = await store.save(
         language: language.code,
@@ -475,15 +488,11 @@ class _CameraScreenState extends State<CameraScreen>
         jpeg: photo,
         object: object,
         sceneObjects: _labels,
-        translation: switch (choice?.translation) {
-          final t? => SavedTranslation(
-              text: t.text,
-              language: t.english ? 'en' : (_scans.second?.into ?? _mainCode),
-              level: choice!.level.name,
-            ),
-          null => null,
-        },
+        translation: _savedTranslation(second, object),
       );
+      if (pending) {
+        _translateLater(store, second, object, language, photoId);
+      }
       if (!mounted) return;
       setState(() {
         if (first) {
@@ -498,6 +507,24 @@ class _CameraScreenState extends State<CameraScreen>
       if (!widget.settings.tipsDone) _skipTips();
     } catch (e) {
       debugPrint('NOMEO could not save word: $e');
+    }
+  }
+
+  /// Adds the translation to a word that was saved before [second] was done.
+  Future<void> _translateLater(WordStore store, SecondScan second,
+      MirageObject object, Language language, String photoId) async {
+    try {
+      await second.done;
+      final translation = _savedTranslation(second, object);
+      if (translation == null) return;
+      await store.addTranslation(
+        language: language.code,
+        name: object.name,
+        photo: photoId,
+        translation: translation,
+      );
+    } catch (e) {
+      debugPrint('NOMEO could not save translation: $e');
     }
   }
 
@@ -544,9 +571,12 @@ class _CameraScreenState extends State<CameraScreen>
 
   Future<void> _changeLanguage() async {
     final main = _mainCode;
-    final picked = await showLanguagePage(context, widget.settings);
-    if (!mounted || picked == null) return;
-    if (picked != _language || _mainCode != main) _setLanguage(picked);
+    await showLanguagePage(context, widget.settings);
+    if (!mounted) return;
+    // Not only on "Done": "I speak" is saved even when the page is left with
+    // the back button.
+    final learning = widget.settings.learning;
+    if (learning != _language || _mainCode != main) _setLanguage(learning);
   }
 
   Future<void> _openWords() async {
@@ -568,7 +598,7 @@ class _CameraScreenState extends State<CameraScreen>
   Widget build(BuildContext context) {
     final sel = _selected;
     final saved = _savedLabels;
-    final choice = sel == null ? null : _choice(sel);
+    final choice = sel == null ? null : _choose(_scans.second, _labels[sel]);
     final translation = choice?.translation;
     final screen = MediaQuery.sizeOf(context);
     final inset = MediaQuery.paddingOf(context);
@@ -651,8 +681,8 @@ class _CameraScreenState extends State<CameraScreen>
                     onSpeak: () => _speak(sel),
                     onSave: _store == null
                         ? null
-                        : () => _saveWord(_labels[sel],
-                            _labelsLanguage ?? _language, choice),
+                        : () => _saveWord(
+                            _labels[sel], _labelsLanguage ?? _language),
                     onClose: _closeCard,
                   ),
           ),
