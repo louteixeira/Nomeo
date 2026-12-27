@@ -78,6 +78,53 @@ void main() {
       expect((c.level, c.agreed, c.scanName), (Level.exact, false, 'tapis'));
     });
 
+    test('a name known only by its head is no agreement', () {
+      // plafond en bois → ≈ ceiling: a ceiling, but not what Decke means.
+      final c = pick('Decke', 'fr', [(name: 'plafond en bois', box: here)]);
+      expect(c.translation, const Translation('couverture'));
+      expect((c.level, c.agreed), (Level.exact, false));
+    });
+
+    test('agreeing with only the head of the word stays partial', () {
+      const roll = Translation('roll', partial: true);
+      final en = pick('Papierrolle', 'en', [(name: 'roll', box: here)]);
+      expect((en.translation, en.level), (roll, Level.scan));
+      final own = pick('Papierrolle', 'fr', [(name: 'rouleau', box: here)]);
+      expect(own.translation, const Translation('rouleau', partial: true));
+      expect(own.level, Level.scan);
+    });
+
+    test('learning English: the whole phrase agrees fully, its head partly',
+        () {
+      Translation? card(String name) => chooseTranslation(
+        learn: Glossary.parse('en', '#\tde\nchair\tStuhl\n'),
+        main: Glossary.parse(
+          'de',
+          '#\ten\nStuhl\tchair\nRotstuhl\tred chair\n',
+        ),
+        into: 'de',
+        word: 'red chair',
+        box: here,
+        second: [(name: name, box: here)],
+      ).translation;
+      expect(card('Stuhl'), const Translation('Stuhl', partial: true));
+      expect(card('Rotstuhl'), const Translation('Rotstuhl'));
+    });
+
+    test('the English stand-in is not a name in the main language', () {
+      final learn = Glossary.parse('de', '#\ten\tfr\nDeckel\tlid\n');
+      final c = chooseTranslation(
+        learn: learn,
+        main: fr,
+        into: 'fr',
+        word: 'Deckel',
+        box: here,
+        second: [(name: 'lid', box: here)],
+      );
+      expect(c.translation, const Translation('lid', english: true));
+      expect(c.level, Level.en);
+    });
+
     test('a box below the IoU threshold is no match', () {
       // IoU 0.4 with [here]: under matchIou (0.5).
       final c = pick('Boden', 'en', [

@@ -59,19 +59,28 @@ class SavedTranslation {
     required this.text,
     required this.language,
     required this.level,
+    this.partial = false,
   });
 
   final String text;
   final String language;
   final String level;
 
-  Map<String, Object?> toJson() =>
-      {'text': text, 'language': language, 'level': level};
+  /// The card showed it as "≈ …": only the word's head is translated.
+  final bool partial;
+
+  Map<String, Object?> toJson() => {
+        'text': text,
+        'language': language,
+        'level': level,
+        if (partial) 'partial': true,
+      };
 
   factory SavedTranslation.fromJson(Map<String, Object?> j) => SavedTranslation(
         text: j['text'] as String,
         language: j['language'] as String,
         level: j['level'] as String,
+        partial: j['partial'] == true,
       );
 }
 

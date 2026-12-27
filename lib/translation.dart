@@ -44,24 +44,40 @@ double iou(Box a, Box b) {
   return (best, score);
 }
 
-/// Whether the second scan's [name] (in [into]) is one of [word]'s
-/// Wiktionary senses: the glossary is the referee. In English the name must
-/// be one of the sense words; in another language either its English (from
-/// [main], the glossary of [into]) is, or it is the glossary's own
-/// translation of [word] into [into].
-bool agrees({
+/// The second scan's [name] (in [into]) as the translation of [word], when
+/// the glossary, as the referee, agrees they mean the same; else null. In
+/// English the name must be one of the word's Wiktionary senses; in another
+/// language either its English (from [main], the glossary of [into]) is, or
+/// it is the glossary's own translation of [word] into [into].
+///
+/// Knowing only the name's head is no agreement: Schranktür is a door (≈),
+/// but porte doesn't mean Schranktür. When only the head of [word] is known
+/// (red chair → chair), a name can agree with no more than that head, so the
+/// translation stays partial ("≈ Stuhl").
+Translation? referee({
   required Glossary learn,
   required Glossary? main,
   required String into,
   required String word,
   required String name,
 }) {
-  final senses = learn.senses(word);
-  if (into == 'en') return senses.contains(norm(name));
-  final en = main?.translate(name, 'en');
+  final Translation? en = into == 'en'
+      ? Translation(name)
+      : main?.translate(name, 'en');
+  if (en != null &&
+      !en.partial &&
+      learn.senses(word).contains(norm(en.text))) {
+    // For English, the sense is the whole word itself, never its head.
+    final head =
+        learn.language != 'en' &&
+        (learn.translate(word, 'en')?.partial ?? false);
+    return Translation(name, partial: head);
+  }
   final mine = learn.translate(word, into);
-  return (en != null && senses.contains(norm(en.text))) ||
-      (mine != null && norm(mine.text) == norm(name));
+  if (mine != null && !mine.english && norm(mine.text) == norm(name)) {
+    return Translation(name, partial: mine.partial);
+  }
+  return null;
 }
 
 /// What the word card shows for one object, and how it was chosen.
@@ -96,9 +112,17 @@ Choice chooseTranslation({
 }) {
   final (m, s) = bestMatch(box, second ?? const []);
   final name = m != null && s >= matchIou ? m.name : null;
-  if (name != null &&
-      agrees(learn: learn, main: main, into: into, word: word, name: name)) {
-    return Choice(Translation(name), Level.scan, scanName: name, agreed: true);
+  if (name != null) {
+    final agreed = referee(
+      learn: learn,
+      main: main,
+      into: into,
+      word: word,
+      name: name,
+    );
+    if (agreed != null) {
+      return Choice(agreed, Level.scan, scanName: name, agreed: true);
+    }
   }
   final (t, level) = learn.lookup(word, into);
   return Choice(t, level, scanName: name);

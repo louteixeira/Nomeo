@@ -16,6 +16,8 @@ Two photo sets: `images.txt` (50 COCO photos; 30 of them fed the checked glossar
 - `RESULTS-4249a0f7515272ff-images-unseen-glossary-20261227.md`: **the unbiased one**;
 - `RESULTS-4249a0f7515272ff-images-glossary-20261227.md`: the first set.
 
+Both files predate one change to the referee: a name known only by its head (Schranktür → ≈ door) no longer counts as agreement. Pairs into English keep their answers (some gain a `≈`). For the other three pairs, B re-scored from the names and boxes in `reference.tsv`, over both photo sets (1,584 objects Mirage didn't misname): 1,466 → 1,472 correct and 60 → 53 wrong, against A's 1,471 and 53. C and D use the same rule and haven't been re-scored; the next `bench.py` run updates everything.
+
 Metrics: box mismatch at IoU 0.5 and 0.7; name agreement; which fallback level each pipeline ends at; correctness against a labelled reference; latency per scan on the host that ran it; extra scans.
 
 ## Run it

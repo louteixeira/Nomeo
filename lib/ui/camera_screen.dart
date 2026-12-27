@@ -388,6 +388,7 @@ class _CameraScreenState extends State<CameraScreen>
       text: t.text,
       language: t.english ? 'en' : second.into,
       level: choice.level.name,
+      partial: t.partial,
     );
   }
 

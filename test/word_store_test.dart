@@ -101,7 +101,8 @@ void main() {
 
   test('addTranslation fills in the card and that photo\'s picture', () async {
     const cupEn =
-        SavedTranslation(text: 'cup', language: 'en', level: 'scan');
+        SavedTranslation(
+            text: 'cup', language: 'en', level: 'scan', partial: true);
     final s = await WordStore.open(dir);
     await save(s, 'p1');
     await save(s, 'p2');
@@ -110,6 +111,7 @@ void main() {
     final again = await WordStore.open(dir);
     final card = again.cards('de').single;
     expect(card.translation?.text, 'cup');
+    expect(card.translation?.partial, isTrue);
     expect([for (final p in card.pictures) p.translation?.text], ['cup', null]);
 
     // A word deleted meanwhile stays deleted.

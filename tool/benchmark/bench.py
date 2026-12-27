@@ -245,15 +245,17 @@ class Bench:
 
     def agrees(self, learn, word, name, into):
         """Whether a second-scan name (in [into]) is one of [word]'s
-        Wiktionary senses: the glossary is the referee."""
+        Wiktionary senses: the glossary is the referee. As referee() in
+        lib/translation.dart: a name known only by its head is no agreement."""
         senses = self.senses.english(learn, word)
         if into == "en":
             return lexicon.norm(name) in senses
         # Another main language: the name's English, or the glossary's own
         # translation of the word into it.
         en, level = self.g[into].lookup(name, "en")
-        mine, _ = self.g[learn].lookup(word, into)
-        return bool((en and lexicon.norm(en) in senses) or (mine and lexicon.norm(mine) == lexicon.norm(name)))
+        mine, mine_level = self.g[learn].lookup(word, into)
+        return bool((en and level != "head" and lexicon.norm(en) in senses)
+                    or (mine and mine_level != "en" and lexicon.norm(mine) == lexicon.norm(name)))
 
     def app_rules(self):
         """A and B as the app decides them: lib/translation.dart run by
