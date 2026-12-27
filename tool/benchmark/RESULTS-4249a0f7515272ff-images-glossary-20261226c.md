@@ -1,6 +1,6 @@
 # Translation benchmark
 
-Mirage `4249a0f7515272ff`, 50 photos (`images.txt`), glossary `glossary-20261226b`. Boxes are paired at IoU ≥ 0.5. Main languages are ones Mirage writes, so the second scan is in the main language itself.
+Mirage `4249a0f7515272ff`, 50 photos (`images.txt`), glossary `glossary-20261226c`. Boxes are paired at IoU ≥ 0.5. Main languages are ones Mirage writes, so the second scan is in the main language itself.
 
 ## Pipelines
 

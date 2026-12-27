@@ -9,10 +9,10 @@ It compares, per pair (learning → main language: de→en, de→fr, fr→en, fr
 - **C. Steered second scan:** like B, with every candidate sense of the photo's words passed as Mirage `keywords`. **C-any** as B-any.
 - **D. Tap-only:** A, plus a steered scan with only that word's senses, for words with several Wiktionary senses (what a tap would trigger).
 
-Two photo sets: `images.txt` (50 COCO photos; 30 of them fed PR #12's checked glossary words, so the glossary has seen them) and `images-unseen.txt` (50 more, drawn after the glossary was checked; nothing from them went into it). Today's numbers, with the pinned `mirage.cact` (sha256 `4249a0f7…`) and glossary release `glossary-20261226b`:
+Two photo sets: `images.txt` (50 COCO photos; 30 of them fed PR #12's checked glossary words, so the glossary has seen them) and `images-unseen.txt` (50 more, drawn after the glossary was checked; nothing from them went into it). Today's numbers, with the pinned `mirage.cact` (sha256 `4249a0f7…`) and glossary release `glossary-20261226c`:
 
-- `RESULTS-4249a0f7515272ff-images-unseen-glossary-20261226b.md`: **the unbiased one**;
-- `RESULTS-4249a0f7515272ff-images-glossary-20261226b.md`: the first set.
+- `RESULTS-4249a0f7515272ff-images-unseen-glossary-20261226c.md`: **the unbiased one**;
+- `RESULTS-4249a0f7515272ff-images-glossary-20261226c.md`: the first set.
 
 Metrics: box mismatch at IoU 0.5 and 0.7; name agreement; which fallback level each pipeline ends at; correctness against a labelled reference; latency per scan on the host that ran it; extra scans.
 
