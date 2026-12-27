@@ -53,14 +53,11 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
 
-# flutter_native_splash: the launch screen, paper background with the ring
-# centred and the "nomeo" wordmark below. No dark variant: paper stays paper.
+# flutter_native_splash: the launch screen, just paper with the ring
+# centred (no wordmark). No dark variant: paper stays paper.
 flutter_native_splash:
   color: "#F7F6F2"
   image: assets/brand/splash.png
-  branding: assets/brand/branding.png
-  branding_mode: bottom
   android_12:
     image: assets/brand/splash.png
     icon_background_color: "#F7F6F2"
-    branding: assets/brand/branding.png

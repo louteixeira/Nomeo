@@ -2,4 +2,6 @@
 <resources>
     <!-- Paper background for the adaptive icon. -->
     <color name="ic_launcher_background">#F7F6F2</color>
+    <!-- Behind Flutter's first frame: paper, so the splash hands over without a flash. -->
+    <color name="paper">#F7F6F2</color>
 </resources>
