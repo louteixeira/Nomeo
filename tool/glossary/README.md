@@ -1,6 +1,6 @@
 # Offline glossaries
 
-`assets/glossary/<lang>.tsv.gz` holds one file per learning language (de, fr, es, it, nl, pl, en). Each maps every Wiktionary noun of that language to one translation in each main language (en, de, fr, es, it, nl, pl: the languages Mirage writes). The word card looks up the exact name Mirage gave, so there's no model and no network. Plurals point at their word (`=Böden⇥Boden`).
+`assets/glossary/<lang>.tsv.gz` holds one file per learning language (de, fr, es, it, nl, pl, en). Each maps every Wiktionary noun of that language to one translation in each main language (en, de, fr, es, it, nl, pl: the languages Mirage writes). The word card looks up the exact name Mirage gave, so there's no model and no network. Plurals point at their word (`=Böden⇥Boden`), and each learning word lists its other Wiktionary sense words (`~Boden⇥ground|soil|…|attic`). Those are what the second scan's name may agree with (`lib/translation.dart`).
 
 The data comes from the English Wiktionary via [Kaikki.org](https://kaikki.org) and is licensed **CC BY-SA 4.0**; the app shows the attribution under About and on the licence page. The app's code is unaffected.
 

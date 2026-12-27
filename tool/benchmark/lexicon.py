@@ -21,7 +21,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "glossary"))
-from build import SYNONYM, candidates, resolve  # noqa: E402
+from build import SYNONYM, candidates, norm, resolve  # noqa: E402
 
 COMPOUNDING = {"de", "nl"}
 HEAD_LAST = {"de", "nl", "en"}
@@ -40,6 +40,8 @@ class Glossary:
                 continue
             if k.startswith("="):
                 self.forms[k[1:]] = v
+            elif k.startswith("~"):
+                continue  # sense words: the app's referee; Senses reads them from the cache
             else:
                 self.rows[k] = v
 
@@ -100,11 +102,6 @@ class Glossary:
             if self.forms.get(v) in self.rows:
                 return self.forms[v]
         return None
-
-
-def norm(text):
-    return " ".join(re.sub(r"^(a|an|the|der|die|das|le|la|les|l'|o|a|os|as)\s+", "",
-                           (text or "").strip().lower()).split())
 
 
 class Senses:

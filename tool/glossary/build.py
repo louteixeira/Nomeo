@@ -40,6 +40,30 @@ SYNONYM = re.compile(r"^(?:synonym|alternative (?:form|spelling)|"
                      r"short (?:form|for)|abbreviation) of ([^,;:(]+)", re.I)
 
 
+NORM_ARTICLE = re.compile(r"^(a|an|the|der|die|das|le|la|les|l'|o|a|os|as)\s+")
+
+
+def norm(text):
+    """How sense words and scan names are compared: lowercase, no leading
+    article, single spaces. lib/translation.dart's norm() is the same."""
+    return " ".join(NORM_ARTICLE.sub("", (text or "").strip().lower()).split())
+
+
+def sense_words(nouns, word):
+    """Every English word [word]'s Wiktionary senses offer (Boden: ground,
+    soil, sea bottom, floor, attic...), in order: what a second scan's name
+    may agree with. Glosses only, synonyms followed, at most 8 senses."""
+    out = []
+    for gloss, _ in resolve(nouns, word)[:8]:
+        if SYNONYM.match(gloss):
+            continue
+        for c in candidates(gloss, []):
+            c = norm(c)
+            if c and "|" not in c and "\t" not in c and c not in out:
+                out.append(c)
+    return out
+
+
 def load(cache, name):
     with open(os.path.join(cache, name), encoding="utf-8") as f:
         return json.load(f)
@@ -233,6 +257,13 @@ def build(lang, cache, tables):
                                 + rows[word]))
     lines = ["#\t" + "\t".join(cols)]
     lines += ["\t".join([w] + r).rstrip("\t") for w, r in rows.items()]
+    # Each word's other Wiktionary senses, for the second scan's referee:
+    # "~Boden\tground|soil|sea bottom|attic" (its own English is in the row).
+    if lang != "en":
+        for w, r in rows.items():
+            extra = [x for x in sense_words(nouns, w) if x != norm(r[0])]
+            if extra:
+                lines.append(f"~{w}\t" + "|".join(extra))
     # Plurals point at their lemma: "=Böden\tBoden".
     for f, lemma in sorted(forms.items()):
         if lemma in rows and f not in rows and "\t" not in f:

@@ -69,3 +69,4 @@ scans/
 
 # Offline glossaries: built by tool/glossary/, fetched by tool/fetch_binaries.dart.
 /assets/glossary/
+__pycache__/
