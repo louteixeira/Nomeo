@@ -8,6 +8,7 @@ void main() {
     WidgetTester tester, {
     Translation? translation,
     VoidCallback? onLookUp,
+    bool translating = false,
   }) => tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
@@ -16,6 +17,7 @@ void main() {
           child: WordSheet(
             name: 'Toilettenpapierrolle',
             translation: translation,
+            translating: translating,
             onLookUp: onLookUp,
             onSpeak: () {},
             onClose: () {},
@@ -51,5 +53,20 @@ void main() {
     await card(tester, onLookUp: () {});
     expect(find.text('Look up'), findsOneWidget);
     expect(find.text('EN'), findsNothing);
+  });
+
+  testWidgets('while the second scan runs: a quiet placeholder, no Look up', (
+    tester,
+  ) async {
+    await card(tester, translating: true);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Translating',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('Look up'), findsNothing);
+    expect(find.text('Save word'), findsOneWidget);
   });
 }

@@ -15,6 +15,7 @@ class WordSheet extends StatefulWidget {
     this.onSave,
     this.saved = false,
     this.translation,
+    this.translating = false,
     this.onLookUp,
     this.details = const [],
     this.saveKey,
@@ -29,6 +30,10 @@ class WordSheet extends StatefulWidget {
   /// Shown in graphite under the word; an English stand-in carries a small
   /// "EN" tag. Nothing while the glossary loads.
   final Translation? translation;
+
+  /// The translation is still being worked out (the second scan runs): the
+  /// line shows a quiet placeholder instead.
+  final bool translating;
 
   /// Opens the word on Wiktionary: a "Look up" button on the translation
   /// line, offered when the glossary has no word in the main language.
@@ -127,7 +132,10 @@ class _WordSheetState extends State<WordSheet> {
                                   ),
                                 ),
                               ),
-                              if (translation != null ||
+                              if (widget.translating) ...[
+                                const SizedBox(height: 2),
+                                const _Translating(),
+                              ] else if (translation != null ||
                                   widget.onLookUp != null) ...[
                                 const SizedBox(height: 2),
                                 _TranslationLine(
@@ -182,7 +190,7 @@ class _WordSheetState extends State<WordSheet> {
   }
 }
 
-/// The word's meaning in graphite: "≈ rolo" when only part of the name was
+/// The word's meaning in graphite: "≈ rouleau" when only part of the name was
 /// found, an "EN" tag when only the English is known, and "Look up" when
 /// offered.
 class _TranslationLine extends StatelessWidget {
@@ -228,6 +236,34 @@ class _TranslationLine extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The translation line while the second scan runs: a soft hairline bar
+/// where the word will be, at the line's height, so the card doesn't jump.
+class _Translating extends StatelessWidget {
+  const _Translating();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Translating',
+    child: SizedBox(
+      height: 22.5,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: const SizedBox(
+            width: 96,
+            height: 6,
+            child: LinearProgressIndicator(
+              backgroundColor: Lume.line,
+              color: Lume.graphite,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// "EN": the meaning shown is English, not the reader's language.

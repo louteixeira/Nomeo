@@ -80,4 +80,22 @@ void main() {
     expect(again.cards('de'), isEmpty);
     expect(again.scenes('de'), hasLength(1));
   });
+
+  test('keeps the translation the card showed, on the card and the picture',
+      () async {
+    final s = await WordStore.open(dir);
+    await s.save(
+      language: 'de',
+      photo: 'p1',
+      jpeg: jpeg,
+      object: cup,
+      sceneObjects: const [cup],
+      translation:
+          const SavedTranslation(text: 'cup', language: 'en', level: 'scan'),
+    );
+    final again = await WordStore.open(dir);
+    final card = again.cards('de').single;
+    expect((card.translation?.text, card.translation?.level), ('cup', 'scan'));
+    expect(card.pictures.single.translation?.language, 'en');
+  });
 }
