@@ -40,6 +40,9 @@ SYNONYM = re.compile(r"^(?:synonym|alternative (?:form|spelling)|"
                      r"short (?:form|for)|abbreviation) of ([^,;:(]+)", re.I)
 
 
+# A gloss that says its word is the female form: "baker (female)".
+FEMALE = re.compile(r"\bfemale\b", re.I)
+
 NORM_ARTICLE = re.compile(r"^(a|an|the|der|die|das|le|la|les|l'|o|a|os|as)\s+")
 
 
@@ -97,13 +100,16 @@ class Tables:
             self.by_en[en].append((sense, row))
         # Per main language: word -> the English words its first two
         # senses give, to tell "Hund" (dog) from "R\u00fcde" (male dog).
+        # Not a female form's: B\u00e4ckerin is "baker (female)" where B\u00e4cker,
+        # listed first, is only "one who bakes".
         self.means = {}
         for m in MAIN:
             if m == "en":
                 continue
             nouns = load(cache, f"nouns-{m}.json")["nouns"]
             self.means[m] = {
-                w: {c.lower() for g, _ in ss[:2] for c in candidates(g, [])}
+                w: {c.lower() for g, _ in ss[:2] if not FEMALE.search(g)
+                    for c in candidates(g, [])}
                 for w, ss in nouns.items()}
 
     def says(self, lang, word, en):

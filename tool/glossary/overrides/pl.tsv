@@ -13,6 +13,8 @@ alkohol	alcohol	Alkohol	alcool	alcohol	alcol	alcohol	alcoholic drink
 ambulans	ambulance	Krankenwagen	ambulance	ambulancia	ambulanza	ziekenwagen	FIX: ambulance
 analog	analogue	Analogon	analogue	análogo	analogo	analogon	FIX: analogue, something analogous
 ananas	pineapple	Ananas	ananas	piña	ananas	ananas	pineapple (fruit)
+Andorczyk		Andorraner					FIX: Andorran (general, not female)
+andorczyk		Andorraner					FIX: Andorran (general, not female)
 antena	antenna	Antenne	antenne	antena	antenna	antenne	FIX: radio/TV antenna
 antena satelitarna	satellite dish	Satellitenschüssel	antenne parabolique	antena parabólica	antenna parabolica	satellietschotel	FIX: satellite dish
 aparat fotograficzny	camera	Fotoapparat	appareil photo	cámara	fotocamera	camera	FIX: photo camera
@@ -32,6 +34,7 @@ awokado	avocado	Avocado	avocat	aguacate	avocado	avocado	avocado (fruit)
 baba	woman	Weib	bonne femme	tía	donna	wijf	FIX: woman (colloquial, often pejorative)
 babeczka	cupcake	Cupcake	cupcake	magdalena	cupcake	cupcake	FIX: cupcake, muffin
 babsztyl	hag	Schreckschraube	mégère	bruja	megera	heks	FIX: hag (pejorative)
+badacz		Forscher					FIX: researcher (general, not female)
 bagaż	luggage	Gepäck	bagage	equipaje	bagaglio	bagage	FIX: luggage
 bagażnik	trunk	Kofferraum	coffre	maletero	bagagliaio	kofferbak	FIX: car boot, trunk
 bagietka	baguette	Baguette	baguette	baguette	baguette	stokbrood	baguette
@@ -66,6 +69,7 @@ berek	tag	Fangen	chat	pillapilla	acchiapparello	tikkertje	tag (children's game)
 beret	beret	Baskenmütze	béret	boina	basco	baret	FIX: beret
 bestia	beast	Bestie	bête	bestia	bestia	beest	beast
 betonowa podstawa	concrete base	Betonsockel	socle en béton	base de hormigón	base in cemento	betonnen voet	FIX: concrete base (benchmark)
+bezbożnik		Heide					FIX: heathen (general, not female)
 białas	whitey	Bleichgesicht	visage pâle	-	-	bleekscheet	FIX: white person (slang)
 biblioteczka	bookcase	Bücherregal	bibliothèque	estantería	libreria	boekenkast	bookcase
 biblioteka	library	Bibliothek	bibliothèque	biblioteca	biblioteca	bibliotheek	library
@@ -95,6 +99,7 @@ bojler	water heater	Boiler	chauffe-eau	termo	scaldabagno	boiler	FIX: hot water t
 bolid	racing car	Rennwagen	voiture de course	coche de carreras	bolide	raceauto	FIX: racing car (F1)
 bomba	bomb	Bombe	bombe	bomba	bomba	bom	bomb
 borówka	blueberry	Heidelbeere	myrtille	arándano	mirtillo	blauwe bes	FIX: blueberry
+brakorób		Arbeiter					FIX: worker (general, not female)
 bransoletka	bracelet	Armband	bracelet	pulsera	braccialetto	armband	FIX: bracelet
 broda	beard	Bart	barbe	barba	barba	baard	beard
 brokuł	broccoli	Brokkoli	brocoli	brócoli	broccolo	broccoli	FIX: broccoli
@@ -371,8 +376,10 @@ huśtawka	swing	Schaukel	balançoire	columpio	altalena	schommel	FIX: playground 
 igła	needle	Nadel	aiguille	aguja	ago	naald	sewing needle
 imbir	ginger	Ingwer	gingembre	jengibre	zenzero	gember	ginger root
 improwizacja	improvisation	Improvisation	improvisation	improvisación	improvvisazione	improvisatie	FIX: improvisation
+Indonezyjczyk		Indonesier					FIX: Indonesian (general, not female)
 indyk	turkey	Truthahn	dinde	pavo	tacchino	kalkoen	FIX: turkey (bird)
 inhalator	inhaler	Inhalator	inhalateur	inhalador	inalatore	inhalator	inhaler
+instruktor		Ausbilder					FIX: instructor (general, not female)
 instrument	instrument	Instrument	instrument	instrumento	strumento	instrument	instrument
 instrument muzyczny	musical instrument	Musikinstrument	instrument de musique	instrumento musical	strumento musicale	muziekinstrument	musical instrument
 izba	chamber	Kammer	chambre	cámara	camera	kamer	chamber, room
@@ -394,6 +401,7 @@ jarzmo	yoke	Joch	joug	yugo	giogo	juk	yoke (wooden bar)
 jaszczurka	lizard	Eidechse	lézard	lagartija	lucertola	hagedis	FIX: lizard
 jedzenie	food	Essen	nourriture	comida	cibo	eten	FIX: food
 jeleń	deer	Hirsch	cerf	ciervo	cervo	hert	deer
+Jemeńczyk		Jemenit					FIX: Yemeni (general, not female)
 jeż	hedgehog	Igel	hérisson	erizo	riccio	egel	hedgehog
 jeżyna	blackberry	Brombeere	mûre	zarzamora	mora	braam	blackberry
 jogurt	yogurt	Joghurt	yaourt	yogur	yogurt	yoghurt	FIX: yogurt
@@ -461,6 +469,7 @@ kij	stick	Stock	bâton	palo	bastone	stok	FIX: stick
 kimono	kimono	Kimono	kimono	kimono	kimono	kimono	FIX: kimono
 kino	cinema	Kino	cinéma	cine	cinema	bioscoop	cinema
 kiosk	kiosk	Kiosk	kiosque	quiosco	chiosco	kiosk	kiosk
+kisior		Bäcker					FIX: baker (general, not female)
 kit	putty	Kitt	mastic	masilla	stucco	stopverf	FIX: putty
 kita	tail	Schwanz	queue	cola	coda	staart	FIX: bushy tail
 klacz	mare	Stute	jument	yegua	cavalla	merrie	mare
@@ -581,6 +590,7 @@ kura	hen	Huhn	poule	gallina	gallina	kip	FIX: hen
 kurczak	chicken	Hähnchen	poulet	pollo	pollo	kip	FIX: chicken
 kurek	tap	Hahn	robinet	grifo	rubinetto	kraan	FIX: tap, valve
 kurhan	kurgan	Kurgan	kourgane	kurgán	kurgan	koergan	burial mound
+kursista		Teilnehmer					FIX: participant (general, not female)
 kurtka	jacket	Jacke	veste	chaqueta	giacca	jas	FIX: outdoor jacket
 kurtyna	curtain	Vorhang	rideau	telón	sipario	doek	stage curtain
 kusza	crossbow	Armbrust	arbalète	ballesta	balestra	kruisboog	crossbow
@@ -652,6 +662,7 @@ magnes	magnet	Magnet	aimant	imán	magnete	magneet	magnet
 majtek	deckhand	Schiffsjunge	mousse	grumete	mozzo	scheepsjongen	FIX: ship's boy, deckhand
 makaron	pasta	Nudeln	pâtes	pasta	pasta	pasta	pasta
 malarstwo	painting	Malerei	peinture	pintura	pittura	schilderkunst	FIX: painting (the art)
+malarz		Maler					FIX: painter (general, not female)
 malina	raspberry	Himbeere	framboise	frambuesa	lampone	framboos	raspberry
 malowanie	painting	Malen	peinture	pintura	pittura	schilderen	FIX: painting (the activity)
 malowidło	painting	Gemälde	peinture	pintura	pittura	schilderij	painting
@@ -739,6 +750,7 @@ młot	hammer	Hammer	marteau	martillo	martello	hamer	hammer (tool)
 młotek	hammer	Hammer	marteau	martillo	martello	hamer	hammer (tool)
 młyn	mill	Mühle	moulin	molino	mulino	molen	FIX: mill
 młynek	grinder	Mühle	moulin	molinillo	macinino	molen	FIX: coffee/pepper grinder
+mściciel		Rächer					FIX: avenger (general, not female)
 nabiał	dairy products	Milchprodukte	produits laitiers	lácteos	latticini	zuivel	FIX: dairy products
 naczynie	vessel	Gefäß	récipient	recipiente	recipiente	vat	FIX: vessel, container
 nagrobek	gravestone	Grabstein	pierre tombale	lápida	lapide	grafsteen	FIX: gravestone
@@ -883,6 +895,7 @@ pieczywo	bread	Brot	pain	pan	pane	brood	FIX: bread, baked goods
 pieczątka	stamp	Stempel	tampon	sello	timbro	stempel	FIX: rubber stamp
 pieczęć	seal	Siegel	sceau	sello	sigillo	zegel	seal
 piekarnik	oven	Backofen	four	horno	forno	oven	oven
+piekarz		Bäcker					FIX: baker (general, not female)
 pieniądz	money	Geld	argent	dinero	denaro	geld	money
 pieprz	pepper	Pfeffer	poivre	pimienta	pepe	peper	black pepper
 pierścień	ring	Ring	bague	anillo	anello	ring	FIX: finger ring
@@ -925,6 +938,7 @@ podstawka	coaster	Untersetzer	sous-verre	posavasos	sottobicchiere	onderzetter	FI
 poduszka	pillow	Kissen	oreiller	almohada	cuscino	kussen	FIX: pillow
 podwieczorek	afternoon snack	Nachmittagskaffee	goûter	merienda	merenda	vieruurtje	FIX: afternoon snack
 podłoga	floor	Fußboden	sol	suelo	pavimento	vloer	FIX: floor of a room
+poganin		Heide					FIX: pagan (general, not female)
 pojazd	vehicle	Fahrzeug	véhicule	vehículo	veicolo	voertuig	vehicle
 pojemnik	container	Behälter	récipient	recipiente	contenitore	bak	container
 poker	poker	Poker	poker	póquer	poker	poker	poker
@@ -967,10 +981,12 @@ projektant	designer	Designer	designer	diseñador	designer	ontwerper	designer
 prom	ferry	Fähre	ferry	ferri	traghetto	veerboot	FIX: ferry boat
 prom kosmiczny	space shuttle	Raumfähre	navette spatiale	transbordador espacial	navetta spaziale	spaceshuttle	FIX: space shuttle
 proporczyk	pennant	Wimpel	fanion	banderín	gagliardetto	wimpel	FIX: pennant
+protetyk		Prothetiker					FIX: prosthetist (general, not female)
 prysznic	shower	Dusche	douche	ducha	doccia	douche	shower
 przebranie	disguise	Verkleidung	déguisement	disfraz	travestimento	vermomming	FIX: disguise, costume
 przecinak	cold chisel	Meißel	burin	cortafríos	scalpello	koudbeitel	FIX: cold chisel
 przecięcie	intersection	Schnittpunkt	intersection	intersección	intersezione	snijpunt	FIX: intersection
+przedawca		Verkäufer					FIX: seller (general, not female)
 przedsionek	vestibule	Vorraum	vestibule	vestíbulo	vestibolo	portaal	FIX: entrance hall, vestibule
 przedłużacz	extension cord	Verlängerungskabel	rallonge	alargador	prolunga	verlengsnoer	FIX: extension cord
 przegrana	defeat	Niederlage	défaite	derrota	sconfitta	nederlaag	FIX: defeat, loss
@@ -1043,7 +1059,10 @@ respirator	ventilator	Beatmungsgerät	respirateur	respirador	respiratore	beademi
 rewolwer	revolver	Revolver	revolver	revólver	revolver	revolver	FIX: revolver
 ring	boxing ring	Boxring	ring	cuadrilátero	ring	boksring	FIX: boxing ring
 robak	worm	Wurm	ver	gusano	verme	worm	FIX: worm
+robociarz		Arbeiter					FIX: worker (general, not female)
+robol		Arbeiter					FIX: worker (general, not female)
 robot kuchenny	food processor	Küchenmaschine	robot ménager	robot de cocina	robot da cucina	keukenmachine	FIX: food processor
+robotnik		Arbeiter					FIX: worker (general, not female)
 rolka	roll	Rolle	rouleau	rollo	rotolo	rol	FIX: roll, reel
 rolka papieru toaletowego	toilet paper roll	Toilettenpapierrolle	rouleau de papier toilette	rollo de papel higiénico	rotolo di carta igienica	toiletrol	FIX: toilet paper roll
 ropuch	toad	Kröte	crapaud	sapo	rospo	pad	male toad
@@ -1159,6 +1178,7 @@ spodenki	shorts	kurze Hose	short	pantalones cortos	pantaloncini	korte broek	FIX:
 spodnie	trousers	Hose	pantalon	pantalón	pantaloni	broek	FIX: trousers
 spotkanie	meeting	Treffen	réunion	reunión	riunione	vergadering	FIX: meeting
 spray	spray	Spray	spray	espray	spray	spuitbus	FIX: aerosol spray
+sprzedawca		Verkäufer					FIX: seller (general, not female)
 sprzątacz	cleaner	Reinigungskraft	agent d'entretien	limpiador	addetto alle pulizie	schoonmaker	FIX: cleaner (person)
 sprzęgło	clutch	Kupplung	embrayage	embrague	frizione	koppeling	FIX: car clutch
 spódnica	skirt	Rock	jupe	falda	gonna	rok	skirt
@@ -1316,6 +1336,7 @@ trębacz	trumpeter	Trompeter	trompettiste	trompetista	trombettista	trompettist	F
 tuba	tube	Tube	tube	tubo	tubetto	tube	FIX: tube (squeezable container)
 tuman	dust cloud	Staubwolke	nuage de poussière	polvareda	nuvola di polvere	stofwolk	FIX: cloud of dust
 turban	turban	Turban	turban	turbante	turbante	tulband	turban
+Turkmen		Turkmene					FIX: Turkmen (general, not female)
 tyczka	pole	Stab	perche	pértiga	asta	polsstok	FIX: vaulting pole
 tygrys	tiger	Tiger	tigre	tigre	tigre	tijger	tiger
 tyłek	bottom	Hintern	derrière	trasero	sedere	achterwerk	FIX: buttocks (colloquial)
@@ -1326,6 +1347,7 @@ ubikacja	toilet	Toilette	toilettes	baño	bagno	wc	FIX: toilet (room)
 ubiór	clothing	Kleidung	tenue	ropa	abbigliamento	kleding	FIX: clothing, attire
 ubranie	clothes	Kleidung	vêtements	ropa	vestiti	kleren	FIX: clothes
 uchwyt	handle	Griff	poignée	asa	manico	handvat	FIX: handle, grip
+uczestnik		Teilnehmer					FIX: participant (general, not female)
 ukrycie	hiding place	Versteck	cachette	escondite	nascondiglio	schuilplaats	FIX: hiding, concealment
 układ	arrangement	Anordnung	disposition	disposición	disposizione	indeling	FIX: arrangement, layout
 ukłon	bow	Verbeugung	révérence	reverencia	inchino	buiging	bow (gesture)
@@ -1428,6 +1450,7 @@ zakrzywiona rura	curved pipe	gebogenes Rohr	tuyau coudé	tubo curvo	tubo curvo	g
 zakrzywiona zakrzywiona rura	curved pipe	gebogenes Rohr	tuyau coudé	tubo curvo	tubo curvo	gebogen buis	FIX: curved pipe (name has a duplicated word)
 zakładka	bookmark	Lesezeichen	marque-page	marcapáginas	segnalibro	bladwijzer	FIX: bookmark in a book
 zamek	lock	Schloss	serrure	cerradura	serratura	slot	FIX: lock on a door
+zaopatrzeniowiec		Käufer					FIX: buyer (general, not female)
 zapach	smell	Geruch	odeur	olor	odore	geur	smell
 zapalniczka	lighter	Feuerzeug	briquet	mechero	accendino	aansteker	FIX: lighter
 zapiekanka	casserole	Auflauf	gratin	gratinado	sformato	ovenschotel	FIX: baked casserole dish

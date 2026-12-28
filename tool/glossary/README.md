@@ -26,7 +26,7 @@ python3 tool/glossary/build.py $WORK/glossary-cache
 python3 tool/glossary/coverage.py
 ```
 
-`build.py`'s docstring explains how each word gets its sense and translations. The first Wiktionary sense is often wrong for a camera (Boden → "ground, soil" for a floor), so:
+`build.py`'s docstring explains how each word gets its sense and translations. `python3 -m unittest discover tool/glossary` checks its choices on a few entries. The first Wiktionary sense is often wrong for a camera (Boden → "ground, soil" for a floor), so:
 
 ## Overrides
 
