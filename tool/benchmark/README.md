@@ -16,14 +16,14 @@ Two photo sets: `images.txt` (50 COCO photos; 30 of them fed the checked glossar
 - `RESULTS-4249a0f7515272ff-images-unseen-glossary-20261227.md`: **the unbiased one**;
 - `RESULTS-4249a0f7515272ff-images-glossary-20261227.md`: the first set.
 
-Both files predate the strict rules (no `≈`, plurals as plurals, no name the glossary doesn't know whole) and 46 corrected glossary rows, most from a person's review. For de→fr, fr→de and pl→de, re-scored from the names and boxes in `reference.tsv`, over both photo sets (1,584 objects Mirage didn't misname):
+Both files predate the strict rules (no `≈`, plurals as plurals, no name the glossary doesn't know whole) and 48 corrected glossary rows, most from a person's review. For de→fr, fr→de and pl→de, re-scored from the names and boxes in `reference.tsv`, over both photo sets (1,584 objects Mirage didn't misname):
 
 | | correct | partial | wrong | EN | Look up only |
 |---|---|---|---|---|---|
 | B as in the files | 1,466 | 47 | 60 | 3 | 8 |
 | B, strict rules | 1,464 | 0 | 38 | 3 | 79 |
-| B, strict rules and corrected words | 1,520 | 0 | 18 | 1 | 45 |
-| A, strict rules and corrected words | 1,529 | 0 | 9 | 1 | 45 |
+| B, strict rules and corrected words | 1,522 | 0 | 18 | 1 | 43 |
+| A, strict rules and corrected words | 1,531 | 0 | 9 | 1 | 43 |
 
 Those corrections came from these very photos, so the last two rows flatter the glossary, and `images-unseen.txt` is no longer unseen: a fair number needs new photos. The labels also accept most singulars for plurals, so they don't show that part of the change. The next `bench.py` run updates the files.
 
