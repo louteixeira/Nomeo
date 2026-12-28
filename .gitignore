@@ -71,5 +71,11 @@ scans/
 /assets/glossary/
 __pycache__/
 
-# Translation benchmark (labelled photos and scoring): kept local, not in git.
+# Translation benchmark (labelled photos and scoring) and the helpers that
+# picked the words to check: kept local, not in git.
 /tool/benchmark/
+/tool/glossary/data/
+/tool/glossary/candidates.py
+/tool/glossary/coverage.py
+/tool/glossary/merge_checked.py
+/tool/glossary/sample.py

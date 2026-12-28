@@ -8,7 +8,7 @@ The built files are not in git. Like the Mirage model, they're pinned by URL and
 
 ## Rebuild
 
-Python 3, standard library only. Python because Kaikki's dumps are several GB of JSON lines that stream well, and the build runs on a dev machine, never in the app. `candidates.py` also needs `wordfreq`.
+Python 3, standard library only. Python because Kaikki's dumps are several GB of JSON lines that stream well, and the build runs on a dev machine, never in the app.
 
 ```sh
 # 1. Download the dumps (~9 GB) outside the repo, e.g. WORK=~/glossary-work.
@@ -22,15 +22,13 @@ done
 python3 tool/glossary/extract.py $WORK/kaikki $WORK/glossary-cache
 # 3. Build the assets with the overrides applied (~20 s, ~1 GB RAM).
 python3 tool/glossary/build.py $WORK/glossary-cache
-# 4. Coverage of Mirage's real names, per language pair.
-python3 tool/glossary/coverage.py
 ```
 
 `build.py`'s docstring explains how each word gets its sense and translations. `python3 -m unittest discover tool/glossary` checks its choices on a few entries. The first Wiktionary sense is often wrong for a camera (Boden → "ground, soil" for a floor), so:
 
 ## Overrides
 
-`overrides/<lang>.tsv` holds the checked rows. Each row has a word, its translation per main language, and a note naming the chosen sense. A non-empty cell replaces the generated one, and `-` clears a cell. The most frequent object nouns were checked by AI agents in batches: every name Mirage produced (`data/mirage_names.json`, 23 COCO photos × 7 languages), then what the COCO, LVIS, Objects365 and Open Images classes (`data/objects.txt`) translate to, ordered by word frequency (`candidates.py`).
+`overrides/<lang>.tsv` holds the checked rows. Each row has a word, its translation per main language, and a note naming the chosen sense. A non-empty cell replaces the generated one, and `-` clears a cell. The most frequent object nouns were checked by AI agents in batches: every name Mirage gave for 23 COCO photos in 7 languages, then what the COCO, LVIS, Objects365 and Open Images classes translate to, by word frequency. The word lists and the scripts that picked them are kept local, like the benchmark.
 
 Translations are strict: the whole name (tapis vert → grüne Matte, not Teppich), and a plural for a plural (sneakersy → Turnschuhe). The app shows nothing but "Look up" rather than part of a name.
 

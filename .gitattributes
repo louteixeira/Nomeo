@@ -11,4 +11,3 @@ gradlew text eol=lf
 
 # Glossary data: collapsed in GitHub's diffs.
 tool/glossary/overrides/*.tsv linguist-generated
-tool/glossary/data/* linguist-generated

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -109,12 +108,7 @@ void main() {
     );
   });
 
-  // The shipped assets against every name Mirage gave for 23 COCO photos
-  // (tool/glossary/data/mirage_names.json).
   group('shipped glossaries', () {
-    final names = (jsonDecode(
-      File('tool/glossary/data/mirage_names.json').readAsStringSync(),
-    ) as Map).cast<String, Map>();
     Glossary asset(String code) => Glossary.decode(
       code,
       File('assets/glossary/$code.tsv.gz').readAsBytesSync(),
@@ -139,23 +133,11 @@ void main() {
       expect(fr.translate('voie ferrée', 'de')?.text, 'Gleis');
     });
 
-    late final all = {
-      for (final c in ['de', 'fr', 'es', 'it', 'nl', 'pl', 'en']) c: asset(c),
-    };
-    for (final code in ['de', 'fr', 'es', 'it', 'nl', 'pl', 'en']) {
-      test('$code finds most of Mirage\'s names in every main language', () {
-        final g = all[code]!;
-        final words = names[code]!.keys.cast<String>().toList();
-        for (final into in ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl']) {
-          if (into == code) continue;
-          final found = words.where((w) => g.translate(w, into, all[into]) != null);
-          expect(
-            found.length / words.length,
-            greaterThan(0.6),
-            reason: '$code → $into',
-          );
-        }
-      });
-    }
+    test('corrections from a person\'s review', () {
+      final de = asset('de'), fr = asset('fr');
+      expect(fr.translate('tapis vert', 'de')?.text, 'grüne Matte');
+      expect(fr.translate('baskets', 'de', de)?.text, 'Turnschuhe');
+      expect(fr.translate('boulanger', 'de')?.text, 'Bäcker');
+    });
   });
 }
