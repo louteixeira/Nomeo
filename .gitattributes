@@ -8,3 +8,7 @@ gradlew text eol=lf
 *.a binary
 *.so binary
 *.jar binary
+
+# Glossary data: collapsed in GitHub's diffs.
+tool/glossary/overrides/*.tsv linguist-generated
+tool/glossary/data/* linguist-generated

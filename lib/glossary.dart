@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io' show gzip;
 
-// Plain Dart (no Flutter), so tool/benchmark/rules.dart can run the app's
+// Plain Dart (no Flutter), so the (local) translation benchmark can run the app's
 // own rules; lib/glossary_assets.dart loads it from the app's assets.
 
 /// What a word means in the reader's main language, from the glossary.

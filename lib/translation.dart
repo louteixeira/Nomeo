@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'glossary.dart';
 
-// Plain Dart (no Flutter): tool/benchmark/rules.dart scores these exact
-// rules on labelled photos, so the app and the benchmark can't drift.
+// Plain Dart (no Flutter): the translation benchmark (tool/benchmark/, kept
+// local, not in git) scores these exact rules on labelled photos.
 
 /// A box in normalised image coordinates (0..1, or any one scale).
 typedef Box = ({double left, double top, double right, double bottom});
@@ -108,7 +108,7 @@ Choice chooseTranslation({
 }
 
 /// What the second scan asks Mirage for: only names and boxes, the same
-/// options tool/benchmark/scan.py uses.
+/// options the benchmark uses.
 const secondScanOptions = <String, Object?>{
   'sections': ['objects'],
   'fields': ['bbox', 'score'],
