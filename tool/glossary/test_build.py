@@ -1,51 +1,51 @@
-"""python3 -m unittest discover tool/glossary: build.py's choice of words, on
-a few entries as Wiktionary has them."""
-import json
-import os
-import tempfile
+"""python3 -m unittest discover tool/glossary: build.py on a few entries as
+Wiktionary has them."""
 import unittest
 
-from build import MAIN, Tables, entry
-
-GERMAN = {
-    "Bäcker": ["agent noun of backen: one who bakes"],
-    "Bäckerin": ["baker (female)"],
-    "Königin": ["queen (monarch)"],
-    "Pokal": ["goblet", "trophy"],
-    "Tasse": ["cup"],
-}
-ENGLISH = [
-    ["baker", "person who bakes", {"de": ["Bäcker", "Bäckerin"], "fr": ["boulanger", "boulangère"]}],
-    ["queen", "female monarch", {"de": ["Königin"], "fr": ["reine"]}],
-    ["cup", "vessel", {"de": ["Pokal", "Tasse"], "fr": ["tasse"]}],
-]
+from build import build, key, meanings, read
 
 
-class Choice(unittest.TestCase):
+def noun(word, *glosses, **more):
+    return {"word": word, "senses": [{"glosses": [g]} for g in glosses], **more}
+
+
+def translation(code, word, sense):
+    return {"code": code, "word": word, "sense": sense}
+
+
+class Build(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.dir.cleanup)
-        for lang in MAIN:
-            nouns = {w: [[g, []] for g in gs] for w, gs in GERMAN.items()} if lang == "de" else {}
-            self.write(f"nouns-{lang}.json", {"nouns": nouns, "forms": {}})
-        self.write("en-tr.json", ENGLISH)
-        self.tables = Tables(self.dir.name)
+        self.lines = build({
+            "de": read([
+                noun("Boden", "ground, soil", "floor", "attic, garret, loft",
+                     forms=[{"form": "B\u00f6den", "tags": ["plural"]},
+                            {"form": "B\u00f6dens", "tags": ["genitive", "plural"]}]),
+                noun("Fu\u00dfboden", "synonym of Boden"),
+            ]),
+            "fr": read([{"word": "sols", "senses": [
+                {"glosses": ["plural of sol"], "tags": ["form-of", "plural"], "form_of": [{"word": "sol"}]}]}]),
+            "en": read([noun("floor", "bottom of a room", translations=[
+                translation("de", "Boden", "bottom"), translation("fr", "sol", "bottom"),
+                translation("fr", "\u00e9tage", "storey")])]),
+        })
 
-    def write(self, name, value):
-        with open(os.path.join(self.dir.name, name), "w", encoding="utf-8") as f:
-            json.dump(value, f)
+    def test_every_meaning_in_wiktionarys_order_then_the_tables(self):
+        self.assertIn("Boden\tground|soil|floor|attic|garret|loft|#1", self.lines["de"])
 
-    def german(self, french, gloss):
-        return entry("fr", french, {french: [[gloss, []]]}, self.tables, {})[1]["de"]
+    def test_a_synonym_means_what_its_word_does(self):
+        self.assertIn("Fu\u00dfboden\tground|soil|floor|attic|garret|loft", self.lines["de"])
 
-    def test_the_general_word_not_its_female_form(self):
-        self.assertEqual(self.german("boulanger", "baker"), "Bäcker")
+    def test_a_table_joins_its_words_and_only_those(self):
+        self.assertEqual(self.lines["fr"], ["sol\t#1", "\u00e9tage\t#2", "=sols\tsol"])
+        self.assertEqual(self.lines["en"], ["floor\tfloor|#1|#2"])
 
-    def test_a_female_meaning_keeps_its_word(self):
-        self.assertEqual(self.german("reine", "queen"), "Königin")
+    def test_plurals_but_not_of_other_cases(self):
+        self.assertEqual([l for l in self.lines["de"] if l.startswith("=")], ["=B\u00f6den\tBoden"])
 
-    def test_the_word_whose_own_entry_agrees(self):
-        self.assertEqual(self.german("tasse", "cup"), "Tasse")
+    def test_meanings_are_the_short_parts_of_a_definition(self):
+        self.assertEqual(meanings("bench (which people sit on); a pew, etc."), ["bench", "pew"])
+        self.assertEqual(meanings("a large vessel used for carrying water"), [])
+        self.assertEqual(key("A street-light"), key("streetlight"))
 
 
 if __name__ == "__main__":

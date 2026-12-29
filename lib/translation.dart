@@ -44,67 +44,19 @@ double iou(Box a, Box b) {
   return (best, score);
 }
 
-/// Whether the second scan's [name] (in [into]) translates [word]: the
-/// glossary is the referee. Either it is the glossary's own translation, or
-/// its English (from [main], the glossary of [into]) is one of the word's
-/// Wiktionary senses and both are singular or both plural (arbre isn't
-/// Bäume). A name [main] doesn't know whole (Schranktür for porte) doesn't
-/// agree.
-bool agrees({
+/// The card's translation of [word] (at [box]): the [second] scan's name at
+/// the same spot, when Wiktionary agrees that it means the same; else null
+/// (the card offers "Look up"). Never a word the scan didn't see.
+String? translationOf({
   required Glossary learn,
-  required Glossary? main,
-  required String into,
-  required String word,
-  required String name,
-}) {
-  final mine = learn.translate(word, into, main);
-  if (mine != null && !mine.english && norm(mine.text) == norm(name)) {
-    return true;
-  }
-  final en = into == 'en' ? main?.lemma(name) ?? name : main?.english(name);
-  return en != null &&
-      learn.senses(word).contains(norm(en)) &&
-      learn.isPlural(word) == (main?.isPlural(name) ?? false);
-}
-
-/// What the word card shows for one object, and how it was chosen.
-class Choice {
-  const Choice(
-    this.translation,
-    this.level, {
-    this.scanName,
-    this.agreed = false,
-  });
-
-  /// Null: nothing known, only "Look up".
-  final Translation? translation;
-  final Level level;
-
-  /// The second scan's name at the same spot, when a box matched.
-  final String? scanName;
-  final bool agreed;
-}
-
-/// The card's translation of [word] (at [box]) into [into]: the second
-/// scan's name at the same spot when the referee agrees, else the glossary
-/// chain (exact → plural → EN → nothing). [second] empty or
-/// null means there was no second scan.
-Choice chooseTranslation({
-  required Glossary learn,
-  required Glossary? main,
-  required String into,
+  required Glossary main,
   required String word,
   required Box box,
-  List<Named>? second,
+  required List<Named> second,
 }) {
-  final (m, s) = bestMatch(box, second ?? const []);
-  final name = m != null && s >= matchIou ? m.name : null;
-  if (name != null &&
-      agrees(learn: learn, main: main, into: into, word: word, name: name)) {
-    return Choice(Translation(name), Level.scan, scanName: name, agreed: true);
-  }
-  final (t, level) = learn.lookup(word, into, main);
-  return Choice(t, level, scanName: name);
+  final (match, score) = bestMatch(box, second);
+  if (match == null || score < matchIou) return null;
+  return sameMeaning(learn, word, main, match.name) ? match.name : null;
 }
 
 /// What the second scan asks Mirage for: only names and boxes, the same
@@ -115,9 +67,9 @@ const secondScanOptions = <String, Object?>{
   'max_objects': 24,
 };
 
-/// One photo's second scan and the glossaries that referee it: started
-/// once the first scan's stickers are up, [ready] once all are in. A failed
-/// scan counts as no second scan, so the glossary answers alone.
+/// One photo's second scan and the glossaries that check it: started once the
+/// first scan's stickers are up, [ready] once all are in. Without one of them
+/// (a failed scan) there are no translations.
 class SecondScan {
   SecondScan({
     required this.into,
@@ -148,18 +100,13 @@ class SecondScan {
 
   bool get ready => _ready;
 
-  /// The second scan's objects, once [ready].
-  List<Named> get objects => _objects;
-
-  /// [word]'s card translation; null while not [ready].
-  Choice? choose(String word, Box box) {
-    if (!_ready) return null;
-    final learn = _learn;
-    if (learn == null) return const Choice(null, Level.lookup);
-    return chooseTranslation(
+  /// [word]'s card translation; null when there is none, or not [ready].
+  String? translate(String word, Box box) {
+    final learn = _learn, main = _main;
+    if (learn == null || main == null) return null;
+    return translationOf(
       learn: learn,
-      main: _main,
-      into: into,
+      main: main,
       word: word,
       box: box,
       second: _objects,

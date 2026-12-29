@@ -8,7 +8,6 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:material_ui/material_ui.dart';
 import 'package:nomeo/engine/mirage_engine.dart';
 import 'package:nomeo/engine/mirage_result.dart';
-import 'package:nomeo/glossary.dart';
 import 'package:nomeo/glossary_assets.dart';
 import 'package:nomeo/main.dart';
 import 'package:nomeo/settings.dart';
@@ -185,7 +184,7 @@ void main() {
 
     await openCard(tester);
     await until(tester, () => !card(tester).translating);
-    expect(card(tester).translation, const Translation('sol'));
+    expect(card(tester).translation, 'sol');
   });
 
   testWidgets('a failed re-scan leaves the old stickers their translations', (
@@ -202,7 +201,7 @@ void main() {
     await openCard(tester);
     await until(tester, () => !card(tester).translating);
     expect(card(tester).name, 'Boden');
-    expect(card(tester).translation, const Translation('floor'));
+    expect(card(tester).translation, 'floor');
   });
 
   testWidgets('a word saved during the second scan gets its translation', (

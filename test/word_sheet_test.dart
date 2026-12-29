@@ -1,12 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nomeo/glossary.dart';
 import 'package:nomeo/ui/word_sheet.dart';
 
 void main() {
   Future<void> card(
     WidgetTester tester, {
-    Translation? translation,
+    String? translation,
     VoidCallback? onLookUp,
     bool translating = false,
   }) => tester.pumpWidget(
@@ -27,32 +26,19 @@ void main() {
     ),
   );
 
-  testWidgets('shows the translation under the word, without a tag', (
+  testWidgets('shows the translation under the word', (
     tester,
   ) async {
-    await card(tester, translation: const Translation('rolo'));
-    expect(find.text('rolo'), findsOneWidget);
-    expect(find.text('EN'), findsNothing);
+    await card(tester, translation: 'rouleau');
+    expect(find.text('rouleau'), findsOneWidget);
     expect(find.text('Look up'), findsNothing);
   });
 
-  testWidgets('marks an English stand-in and offers Look up', (tester) async {
+  testWidgets('no translation: only Look up', (tester) async {
     var looked = 0;
-    await card(
-      tester,
-      translation: const Translation('toilet paper roll', english: true),
-      onLookUp: () => looked++,
-    );
-    expect(find.text('EN'), findsOneWidget);
-    expect(find.text('toilet paper roll'), findsOneWidget);
+    await card(tester, onLookUp: () => looked++);
     await tester.tap(find.text('Look up'));
     expect(looked, 1);
-  });
-
-  testWidgets('nothing known: only Look up', (tester) async {
-    await card(tester, onLookUp: () {});
-    expect(find.text('Look up'), findsOneWidget);
-    expect(find.text('EN'), findsNothing);
   });
 
   testWidgets('while the second scan runs: a quiet placeholder, no Look up', (

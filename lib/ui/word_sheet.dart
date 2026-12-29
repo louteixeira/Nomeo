@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../glossary.dart';
 import 'theme.dart';
 
 /// The card at the bottom of the frozen photo for the tapped sticker: the
@@ -27,16 +26,16 @@ class WordSheet extends StatefulWidget {
 
   final String name;
 
-  /// Shown in graphite under the word; an English stand-in carries a small
-  /// "EN" tag. Nothing while the glossary loads.
-  final Translation? translation;
+  /// Shown in graphite under the word. Null while it is worked out, or when
+  /// there is none.
+  final String? translation;
 
   /// The translation is still being worked out (the second scan runs): the
   /// line shows a quiet placeholder instead.
   final bool translating;
 
-  /// Opens the word on Wiktionary: a "Look up" button on the translation
-  /// line, offered when the glossary has no word in the main language.
+  /// Opens the word on Wiktionary: a "Look up" button in the translation's
+  /// place, offered when there is none.
   final VoidCallback? onLookUp;
 
   /// Mirage's description words and the position (`gefleckt`, `links`).
@@ -190,12 +189,11 @@ class _WordSheetState extends State<WordSheet> {
   }
 }
 
-/// The word's meaning in graphite: an "EN" tag when only the English is known, and "Look up" when
-/// offered.
+/// The word's meaning in graphite, or "Look up" when offered.
 class _TranslationLine extends StatelessWidget {
   const _TranslationLine(this.translation, {this.onLookUp});
 
-  final Translation? translation;
+  final String? translation;
   final VoidCallback? onLookUp;
 
   @override
@@ -206,10 +204,9 @@ class _TranslationLine extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 8,
       children: [
-        if (t != null && t.english) const _EnTag(),
         if (t != null)
           Text(
-            t.text,
+            t,
             style: const TextStyle(
               color: Lume.graphite,
               fontSize: 18,
@@ -260,31 +257,6 @@ class _Translating extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    ),
-  );
-}
-
-/// "EN": the meaning shown is English, not the reader's language.
-class _EnTag extends StatelessWidget {
-  const _EnTag();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-    decoration: BoxDecoration(
-      color: Lume.ink,
-      borderRadius: BorderRadius.circular(4),
-    ),
-    child: const Text(
-      'EN',
-      semanticsLabel: 'In English',
-      style: TextStyle(
-        color: Lume.paper,
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.6,
-        height: 1.3,
       ),
     ),
   );

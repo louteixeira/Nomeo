@@ -91,18 +91,18 @@ void main() {
       object: cup,
       sceneObjects: const [cup],
       translation:
-          const SavedTranslation(text: 'cup', language: 'en', level: 'scan'),
+          const SavedTranslation(text: 'cup', language: 'en'),
     );
     final again = await WordStore.open(dir);
     final card = again.cards('de').single;
-    expect((card.translation?.text, card.translation?.level), ('cup', 'scan'));
+    expect((card.translation?.text, card.translation?.language), ('cup', 'en'));
     expect(card.pictures.single.translation?.language, 'en');
   });
 
   test('addTranslation fills in the card and that photo\'s picture', () async {
     const cupEn =
         SavedTranslation(
-            text: 'cup', language: 'en', level: 'scan');
+            text: 'cup', language: 'en');
     final s = await WordStore.open(dir);
     await save(s, 'p1');
     await save(s, 'p2');

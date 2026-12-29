@@ -11,23 +11,10 @@ Box box(double l, double t, double r, double b) =>
 void main() {
   final de = Glossary.parse(
     'de',
-    [
-      '#\ten\tfr\tes\tit\tnl\tpl',
-      'Boden\tground\tsol\tsuelo\tsuolo\tgrond\tziemia',
-      'Decke\tblanket\tcouverture\tmanta\tcoperta\tdeken\tkoc',
-      'Rolle\troll\trouleau\trollo\trotolo\trol\trolka',
-      '~Boden\tsoil|sea bottom|floor|attic',
-      '~Decke\ttablecloth|ceiling',
-    ].join('\n'),
+    'Boden\tground|soil|floor\nDecke\ttablecloth|blanket|ceiling\n',
   );
-  final fr = Glossary.parse(
-    'fr',
-    [
-      '#\ten\tde\tes\tit\tnl\tpl',
-      'plafond\tceiling\tDecke\ttecho\tsoffitto\tplafond\tsufit',
-      'tapis\tcarpet\tTeppich\talfombra\ttappeto\ttapijt\tdywan',
-    ].join('\n'),
-  );
+  final fr = Glossary.parse('fr', 'plafond\tceiling\ntapis\tcarpet\n');
+  final en = Glossary.parse('en', 'floor\tfloor\n');
   final here = box(0.1, 0.1, 0.5, 0.5);
 
   group('box matching', () {
@@ -49,100 +36,34 @@ void main() {
     });
   });
 
-  group('agreement and fallback', () {
-    Choice pick(String word, String into, List<Named> second) =>
-        chooseTranslation(
+  group('translationOf', () {
+    String? pick(String word, Glossary main, List<Named> second) =>
+        translationOf(
           learn: de,
-          main: into == 'en' ? null : fr,
-          into: into,
+          main: main,
           word: word,
           box: here,
           second: second,
         );
 
-    test('a matching scan name that is one of the senses is shown', () {
-      final c = pick('Boden', 'en', [(name: 'floor', box: here)]);
-      expect(c.translation, const Translation('floor'));
-      expect((c.level, c.agreed, c.scanName), (Level.scan, true, 'floor'));
+    test('the scan\'s name at the same spot, when it means the same', () {
+      expect(pick('Boden', en, [(name: 'floor', box: here)]), 'floor');
+      expect(pick('Boden', en, [(name: 'ground', box: here)]), 'ground');
+      expect(pick('Decke', fr, [(name: 'plafond', box: here)]), 'plafond');
     });
 
-    test('another main language agrees through its English', () {
-      final c = pick('Decke', 'fr', [(name: 'plafond', box: here)]);
-      expect(c.translation, const Translation('plafond'));
-      expect(c.level, Level.scan);
+    test('nothing when it means something else, or is not known', () {
+      expect(pick('Boden', fr, [(name: 'tapis', box: here)]), isNull);
+      expect(pick('Boden', en, [(name: 'girl', box: here)]), isNull);
+      expect(pick('Decke', fr, [(name: 'plafond en bois', box: here)]), isNull);
+      expect(pick('Xylofrumpf', en, [(name: 'floor', box: here)]), isNull);
     });
 
-    test('a name that is no sense falls back to the glossary', () {
-      final c = pick('Boden', 'fr', [(name: 'tapis', box: here)]);
-      expect(c.translation, const Translation('sol'));
-      expect((c.level, c.agreed, c.scanName), (Level.exact, false, 'tapis'));
-    });
-
-    test('a name the glossary doesn\'t know whole is no agreement', () {
-      // plafond en bois is a ceiling, but not what Decke means.
-      final c = pick('Decke', 'fr', [(name: 'plafond en bois', box: here)]);
-      expect(c.translation, const Translation('couverture'));
-      expect((c.level, c.agreed), (Level.exact, false));
-    });
-
-    test('singular and plural only agree with their own', () {
-      final learn = Glossary.parse(
-        'fr',
-        '#\ten\tde\nbasket\tsneaker\tTurnschuh\n=baskets\tbasket\n',
-      );
-      final german = Glossary.parse(
-        'de',
-        '#\ten\nTurnschuh\tsneaker\n=Turnschuhe\tTurnschuh\n',
-      );
-      final english = Glossary.parse('en', '#\tde\nsneaker\tx\n=sneakers\tsneaker\n');
-      String? card(String word, String name, Glossary main) =>
-          chooseTranslation(
-            learn: learn,
-            main: main,
-            into: main.language,
-            word: word,
-            box: here,
-            second: [(name: name, box: here)],
-          ).translation?.text;
-      for (final name in ['Turnschuh', 'Turnschuhe']) {
-        expect(card('basket', name, german), 'Turnschuh');
-        expect(card('baskets', name, german), 'Turnschuhe');
-      }
-      for (final name in ['sneaker', 'sneakers']) {
-        expect(card('basket', name, english), 'sneaker');
-        expect(card('baskets', name, english), 'sneakers');
-      }
-    });
-
-    test('the English stand-in is not a name in the main language', () {
-      final learn = Glossary.parse('de', '#\ten\tfr\nDeckel\tlid\n');
-      final c = chooseTranslation(
-        learn: learn,
-        main: fr,
-        into: 'fr',
-        word: 'Deckel',
-        box: here,
-        second: [(name: 'lid', box: here)],
-      );
-      expect(c.translation, const Translation('lid', english: true));
-      expect(c.level, Level.en);
-    });
-
-    test('a box below the IoU threshold is no match', () {
+    test('nothing without a box at the same spot', () {
       // IoU 0.4 with [here]: under matchIou (0.5).
-      final c = pick('Boden', 'en', [
-        (name: 'floor', box: box(0.1, 0.1, 0.26, 0.5)),
-      ]);
-      expect(c.translation, const Translation('ground'));
-      expect(c.scanName, isNull);
-    });
-
-    test('without a second scan, the chain decides: exact or nothing', () {
-      expect(
-        pick('Boden', 'it', const []).translation,
-        const Translation('suolo'),
-      );
-      expect(pick('Xylofrumpf', 'fr', const []).level, Level.lookup);
+      final aside = box(0.1, 0.1, 0.26, 0.5);
+      expect(pick('Boden', en, [(name: 'floor', box: aside)]), isNull);
+      expect(pick('Boden', en, const []), isNull);
     });
   });
 
@@ -157,7 +78,11 @@ void main() {
       scans = PhotoScans<String>(
         firstScan: (_, learn) => (firsts[learn] = Completer()).future,
         secondScan: (_, into) => (seconds[into] = Completer()).future,
-        glossary: (code) async => code == 'de' ? de : fr,
+        glossary: (code) async => switch (code) {
+          'de' => de,
+          'fr' => fr,
+          _ => en,
+        },
       );
     });
 
@@ -168,25 +93,20 @@ void main() {
       expect(await first, 'stickers');
       final second = scans.second!;
       expect(second.ready, isFalse);
-      expect(second.choose('Boden', here), isNull);
+      expect(second.translate('Boden', here), isNull);
       seconds['en']!.complete([(name: 'floor', box: here)]);
       await second.done;
-      expect(
-        second.choose('Boden', here)?.translation,
-        const Translation('floor'),
-      );
+      expect(second.translate('Boden', here), 'floor');
     });
 
-    test('a failed second scan leaves the glossary to answer', () async {
+    test('a failed second scan gives no translation', () async {
       final first = scans.run(jpeg, 'de', 'en');
       firsts['de']!.complete('stickers');
       await first;
       seconds['en']!.completeError(StateError('engine'));
       await scans.second!.done;
-      expect(
-        scans.second!.choose('Boden', here)?.translation,
-        const Translation('ground'),
-      );
+      expect(scans.second!.ready, isTrue);
+      expect(scans.second!.translate('Boden', here), isNull);
     });
 
     test('a language change mid-scan drops the older run', () async {
@@ -216,10 +136,7 @@ void main() {
       firsts['fr']!.completeError(StateError('engine'));
       await failed;
       expect(scans.second, shown);
-      expect(
-        scans.second!.choose('Boden', here)?.translation,
-        const Translation('floor'),
-      );
+      expect(scans.second!.translate('Boden', here), 'floor');
     });
 
     test('a failure of a dropped run is not reported', () async {

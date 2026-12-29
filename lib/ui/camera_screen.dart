@@ -14,7 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../engine/frame.dart';
 import '../engine/mirage_engine.dart';
 import '../engine/mirage_result.dart';
-import '../glossary.dart';
+import '../glossary.dart' show wiktionaryUrl;
 import '../glossary_assets.dart';
 import '../languages.dart';
 import '../onboarding/guide.dart';
@@ -368,10 +368,10 @@ class _CameraScreenState extends State<CameraScreen>
   String get _mainCode => widget.settings.mainLanguage(phoneLanguage()).code;
 
   /// [o]'s card translation from [second], the scan that goes with its
-  /// sticker; null while that scan runs. During a re-scan (or after a failed
-  /// one) the old stickers keep their old translations.
-  static Choice? _choose(SecondScan? second, MirageObject o) =>
-      second?.choose(o.name, (
+  /// sticker. During a re-scan (or after a failed one) the old stickers keep
+  /// their old translations.
+  static String? _translation(SecondScan? second, MirageObject o) =>
+      second?.translate(o.name, (
         left: o.box.left,
         top: o.box.top,
         right: o.box.right,
@@ -381,14 +381,9 @@ class _CameraScreenState extends State<CameraScreen>
   /// What to store for [o]: the translation its card shows, if any.
   static SavedTranslation? _savedTranslation(
       SecondScan? second, MirageObject o) {
-    final choice = _choose(second, o);
-    final t = choice?.translation;
-    if (second == null || choice == null || t == null) return null;
-    return SavedTranslation(
-      text: t.text,
-      language: t.english ? 'en' : second.into,
-      level: choice.level.name,
-    );
+    final text = _translation(second, o);
+    if (second == null || text == null) return null;
+    return SavedTranslation(text: text, language: second.into);
   }
 
   /// Opens the word on Wiktionary, in the browser (online, only on press).
@@ -598,8 +593,9 @@ class _CameraScreenState extends State<CameraScreen>
   Widget build(BuildContext context) {
     final sel = _selected;
     final saved = _savedLabels;
-    final choice = sel == null ? null : _choose(_scans.second, _labels[sel]);
-    final translation = choice?.translation;
+    final second = _scans.second;
+    final translating = second == null || !second.ready;
+    final translation = sel == null ? null : _translation(second, _labels[sel]);
     final screen = MediaQuery.sizeOf(context);
     final inset = MediaQuery.paddingOf(context);
     // The space between the top bar and the word card.
@@ -666,12 +662,10 @@ class _CameraScreenState extends State<CameraScreen>
                     saveKey: _saveKey,
                     name: _labels[sel].name,
                     translation: translation,
-                    translating: choice == null,
+                    translating: translating,
                     // Only once the answer is in: no flash of the button
                     // while the second scan runs.
-                    onLookUp:
-                        choice != null &&
-                            (translation == null || translation.english)
+                    onLookUp: !translating && translation == null
                         ? () => _lookUp(sel)
                         : null,
                     details: _labels[sel].details,

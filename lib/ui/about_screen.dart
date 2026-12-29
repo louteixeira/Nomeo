@@ -64,8 +64,8 @@ class AboutScreen extends StatelessWidget {
 /// The attribution Wiktionary's licence asks for, on the About screen and
 /// the licence page.
 const wiktionaryCredit =
-    'Translations come from Wiktionary (en.wiktionary.org), by its '
-    'contributors, via Kaikki.org. They are used and adapted under the '
+    'Translations are checked with Wiktionary (en.wiktionary.org), by its '
+    'contributors, via Kaikki.org. Its data is used and adapted under the '
     'Creative Commons Attribution-ShareAlike 4.0 licence (CC BY-SA 4.0); '
     'the word lists in the app stay under that licence.';
 
