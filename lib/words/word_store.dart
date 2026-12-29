@@ -18,6 +18,7 @@ class WordPicture {
     required this.file,
     required this.photo,
     this.details = const [],
+    this.translation,
   });
 
   /// PNG file name inside the store's directory.
@@ -29,13 +30,40 @@ class WordPicture {
   /// Mirage's detail words for the object in that photo.
   final List<String> details;
 
-  Map<String, Object?> toJson() =>
-      {'file': file, 'photo': photo, 'details': details};
+  /// What the word card showed for it in that photo, when anything.
+  final SavedTranslation? translation;
+
+  Map<String, Object?> toJson() => {
+        'file': file,
+        'photo': photo,
+        'details': details,
+        if (translation case final t?) 'translation': t.toJson(),
+      };
 
   factory WordPicture.fromJson(Map<String, Object?> j) => WordPicture(
         file: j['file'] as String,
         photo: j['photo'] as String,
         details: [for (final d in j['details'] as List? ?? const []) '$d'],
+        translation: switch (j['translation']) {
+          final Map t => SavedTranslation.fromJson(t.cast()),
+          _ => null,
+        },
+      );
+}
+
+/// The translation a word card showed when the word was saved: its text and the
+/// language it is in.
+class SavedTranslation {
+  const SavedTranslation({required this.text, required this.language});
+
+  final String text;
+  final String language;
+
+  Map<String, Object?> toJson() => {'text': text, 'language': language};
+
+  factory SavedTranslation.fromJson(Map<String, Object?> j) => SavedTranslation(
+        text: j['text'] as String,
+        language: j['language'] as String,
       );
 }
 
@@ -47,6 +75,7 @@ class WordCard {
     required this.added,
     required this.due,
     this.box = 1,
+    this.translation,
     List<WordPicture>? pictures,
   }) : pictures = pictures ?? [];
 
@@ -63,6 +92,9 @@ class WordCard {
 
   final List<WordPicture> pictures;
 
+  /// The translation shown the last time the word was saved.
+  SavedTranslation? translation;
+
   String get key => wordKey(language, name);
 
   Map<String, Object?> toJson() => {
@@ -71,6 +103,7 @@ class WordCard {
         'added': added.toIso8601String(),
         'box': box,
         'due': due.toIso8601String(),
+        if (translation case final t?) 'translation': t.toJson(),
         'pictures': [for (final p in pictures) p.toJson()],
       };
 
@@ -80,6 +113,10 @@ class WordCard {
         added: DateTime.parse(j['added'] as String),
         due: DateTime.parse(j['due'] as String),
         box: j['box'] as int? ?? 1,
+        translation: switch (j['translation']) {
+          final Map t => SavedTranslation.fromJson(t.cast()),
+          _ => null,
+        },
         pictures: [
           for (final p in j['pictures'] as List? ?? const [])
             WordPicture.fromJson((p as Map).cast()),
@@ -219,6 +256,7 @@ class WordStore {
     required Uint8List jpeg,
     required MirageObject object,
     required List<MirageObject> sceneObjects,
+    SavedTranslation? translation,
   }) =>
       _serial(() async {
         final key = wordKey(language, object.name);
@@ -229,9 +267,16 @@ class WordStore {
         final wantsPicture = card.pictures.length < kMaxPictures &&
             !card.pictures.any((p) => p.photo == photo);
         final wantsScene = !_scenes.containsKey(sceneId);
-        if (!wantsPicture && !wantsScene && _cards.containsKey(key)) {
+        final newTranslation = translation != null &&
+            jsonEncode(translation.toJson()) !=
+                jsonEncode(card.translation?.toJson());
+        if (!wantsPicture &&
+            !wantsScene &&
+            !newTranslation &&
+            _cards.containsKey(key)) {
           return card;
         }
+        if (translation != null) _translate(card, photo, translation);
         if (wantsPicture || wantsScene) {
           final cut = await makeCutout(jpeg, object.box, object.outline,
               withScene: wantsScene);
@@ -240,7 +285,10 @@ class WordStore {
             final name = 'w$stamp.png';
             await file(name).writeAsBytes(cut.png, flush: true);
             card.pictures.add(WordPicture(
-                file: name, photo: photo, details: object.details));
+                file: name,
+                photo: photo,
+                details: object.details,
+                translation: translation));
           }
           if (wantsScene) {
             final name = 's$stamp.jpg';
@@ -258,6 +306,35 @@ class WordStore {
         await _write();
         return card;
       });
+
+  /// Adds the [translation] of a word saved from [photo] before it was known.
+  /// Does nothing when the word was deleted meanwhile.
+  Future<void> addTranslation({
+    required String language,
+    required String name,
+    required String photo,
+    required SavedTranslation translation,
+  }) =>
+      _serial(() async {
+        final card = _cards[wordKey(language, name)];
+        if (card == null) return;
+        _translate(card, photo, translation);
+        await _write();
+      });
+
+  /// Puts [translation] on [card] and on its picture from [photo], if any.
+  void _translate(WordCard card, String photo, SavedTranslation translation) {
+    card.translation = translation;
+    final i = card.pictures.indexWhere((p) => p.photo == photo);
+    if (i < 0) return;
+    final p = card.pictures[i];
+    card.pictures[i] = WordPicture(
+      file: p.file,
+      photo: p.photo,
+      details: p.details,
+      translation: translation,
+    );
+  }
 
   /// Removes a word and its cut-outs. Scenes stay for quizzes.
   Future<void> delete(WordCard card) => _serial(() async {

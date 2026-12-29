@@ -9,16 +9,20 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../engine/frame.dart';
 import '../engine/mirage_engine.dart';
 import '../engine/mirage_result.dart';
+import '../glossary.dart' show wiktionaryUrl;
+import '../glossary_assets.dart';
 import '../languages.dart';
 import '../onboarding/guide.dart';
 import '../onboarding/onboarding.dart';
 import '../onboarding/sample_scene.dart';
 import '../settings.dart';
 import '../speech.dart';
+import '../translation.dart';
 import '../system.dart';
 import '../words/word_store.dart';
 import 'label_overlay.dart';
@@ -72,7 +76,9 @@ class _CameraScreenState extends State<CameraScreen>
   late Language _language = widget.settings.learning;
   Map<String, Object?> _options = Map.of(kDefaultDescribeOptions);
 
-  bool _scanning = false;
+  /// Scans under way (a language change may start one while another runs).
+  int _busy = 0;
+  bool get _scanning => _busy > 0;
   Uint8List? _photo;
 
   /// Names the frozen photo, so a word keeps one picture per photo.
@@ -81,6 +87,21 @@ class _CameraScreenState extends State<CameraScreen>
   /// The language [_labels] are in (the picker may already show another
   /// while a re-scan runs).
   Language? _labelsLanguage;
+
+  /// Both scans of the frozen photo: the learning language's for the
+  /// stickers, then the reader's own for the word card, which waits for it.
+  late final _scans = PhotoScans<ScanResult>(
+    firstScan: (jpeg, learn) async {
+      final engine = await _readyEngine();
+      final r = await engine.describeJpeg(jpeg,
+          options: _options, language: learn == 'en' ? null : learn);
+      _saveScan(jpeg, r, learn);
+      return r;
+    },
+    secondScan: (jpeg, into) async =>
+        secondScan(await widget.engine, jpeg, into),
+    glossary: loadGlossary,
+  );
   Size? _frameSize;
   List<MirageObject> _labels = const [];
   int? _selected;
@@ -105,9 +126,6 @@ class _CameraScreenState extends State<CameraScreen>
   final _saveKey = GlobalKey();
 
   bool get _frozen => _photo != null;
-
-  /// Mirage names objects in English by default, so English sends nothing.
-  String? get _mirageLanguage => _language.code == 'en' ? null : _language.code;
 
   @override
   void initState() {
@@ -209,13 +227,13 @@ class _CameraScreenState extends State<CameraScreen>
   /// Keeps the exact photo Mirage saw and its answer, to compare against
   /// Cactus's reference runner. On Android they land in
   /// /sdcard/Android/data/com.nomeo.app/files/scans (readable with adb pull).
-  Future<void> _saveScan(Uint8List jpeg, ScanResult r) async {
+  Future<void> _saveScan(Uint8List jpeg, ScanResult r, String language) async {
     try {
       final base = await getExternalStorageDirectory() ??
           await getApplicationDocumentsDirectory();
       final dir = await Directory('${base.path}/scans').create(recursive: true);
       final name = '${DateTime.now().toIso8601String().replaceAll(':', '-')}'
-          '_${_mirageLanguage ?? 'en'}';
+          '_$language';
       await File('${dir.path}/$name.jpg').writeAsBytes(jpeg);
       await File('${dir.path}/$name.json').writeAsString(r.scan.raw);
     } catch (e) {
@@ -227,7 +245,7 @@ class _CameraScreenState extends State<CameraScreen>
     final camera = _camera;
     if (camera == null || _scanning) return;
     setState(() {
-      _scanning = true;
+      _busy++;
       _scanError = null;
     });
     try {
@@ -242,7 +260,7 @@ class _CameraScreenState extends State<CameraScreen>
     } catch (e) {
       if (mounted) setState(() => _scanError = '$e');
     } finally {
-      if (mounted) setState(() => _scanning = false);
+      if (mounted) setState(() => _busy--);
     }
   }
 
@@ -253,9 +271,10 @@ class _CameraScreenState extends State<CameraScreen>
     final bytes = (await rootBundle.load(sampleAsset)).buffer.asUint8List();
     if (!mounted) return;
     setState(() {
-      _scanning = true;
+      _busy++;
       _scanError = null;
       _photo = bytes;
+      _scans.clear();
       _photoId = 'sample';
       _labels = const [];
       _selected = null;
@@ -266,7 +285,7 @@ class _CameraScreenState extends State<CameraScreen>
     } catch (e) {
       if (mounted) setState(() => _scanError = '$e');
     } finally {
-      if (mounted) setState(() => _scanning = false);
+      if (mounted) setState(() => _busy--);
     }
   }
 
@@ -285,7 +304,7 @@ class _CameraScreenState extends State<CameraScreen>
     }
     if (file == null || !mounted || _scanning) return;
     setState(() {
-      _scanning = true;
+      _busy++;
       _scanError = null;
     });
     try {
@@ -296,6 +315,7 @@ class _CameraScreenState extends State<CameraScreen>
       if (!mounted) return;
       setState(() {
         _photo = bytes;
+        _scans.clear();
         _photoId = '${DateTime.now().microsecondsSinceEpoch}';
         _labels = const [];
         _selected = null;
@@ -305,28 +325,28 @@ class _CameraScreenState extends State<CameraScreen>
     } catch (e) {
       if (mounted) setState(() => _scanError = '$e');
     } finally {
-      if (mounted) setState(() => _scanning = false);
+      if (mounted) setState(() => _busy--);
     }
   }
 
-  /// Runs Mirage on the frozen photo (again after a language change),
-  /// waiting for it to finish loading first if need be.
+  /// Mirage, waiting for it to finish loading if need be.
+  Future<MirageEngine> _readyEngine() async {
+    final engine = _engine;
+    if (engine != null) return engine;
+    setState(() => _waitingForMirage = true);
+    try {
+      return await widget.engine;
+    } finally {
+      if (mounted) setState(() => _waitingForMirage = false);
+    }
+  }
+
+  /// Runs both scans on the frozen photo (again after a language change).
+  /// The stickers come with the first; the card waits for the second.
   Future<void> _scanPhoto(Uint8List bytes) async {
     final language = _language;
-    var engine = _engine;
-    if (engine == null) {
-      setState(() => _waitingForMirage = true);
-      try {
-        engine = await widget.engine;
-      } finally {
-        if (mounted) setState(() => _waitingForMirage = false);
-      }
-      if (!mounted || _photo != bytes) return;
-    }
-    final result = await engine.describeJpeg(bytes,
-        options: _options, language: _mirageLanguage);
-    _saveScan(bytes, result);
-    if (!mounted || _photo != bytes) return;
+    final result = await _scans.run(bytes, language.code, _mainCode);
+    if (result == null || !mounted || _photo != bytes) return;
     setState(() {
       _last = result;
       _scanError = null;
@@ -338,6 +358,44 @@ class _CameraScreenState extends State<CameraScreen>
       _scanned = true;
     });
     _flashAllAreas();
+    final second = _scans.second!;
+    second.done.then((_) {
+      if (mounted && _scans.second == second) setState(() {});
+    });
+  }
+
+  /// The reader's own language, the translations'.
+  String get _mainCode => widget.settings.mainLanguage(phoneLanguage()).code;
+
+  /// [o]'s card translation from [second], the scan that goes with its
+  /// sticker. During a re-scan (or after a failed one) the old stickers keep
+  /// their old translations.
+  static String? _translation(SecondScan? second, MirageObject o) =>
+      second?.translate(o.name, (
+        left: o.box.left,
+        top: o.box.top,
+        right: o.box.right,
+        bottom: o.box.bottom,
+      ));
+
+  /// What to store for [o]: the translation its card shows, if any.
+  static SavedTranslation? _savedTranslation(
+      SecondScan? second, MirageObject o) {
+    final text = _translation(second, o);
+    if (second == null || text == null) return null;
+    return SavedTranslation(text: text, language: second.into);
+  }
+
+  /// Opens the word on Wiktionary, in the browser (online, only on press).
+  void _lookUp(int i) {
+    final language = _labelsLanguage ?? _language;
+    launchUrl(
+      wiktionaryUrl(_labels[i].name, language.english),
+      mode: LaunchMode.externalApplication,
+    ).catchError((Object e) {
+      debugPrint('NOMEO could not open Wiktionary: $e');
+      return false;
+    });
   }
 
   /// Shows every object's area right after a scan, then fades it out.
@@ -349,14 +407,15 @@ class _CameraScreenState extends State<CameraScreen>
     });
   }
 
+  /// Re-scans the frozen photo (both scans) after either language changed.
   Future<void> _setLanguage(Language language) async {
     setState(() => _language = language);
     widget.settings.language = language.code;
     _saveSettings();
     final photo = _photo;
-    if (photo == null || _scanning) return;
+    if (photo == null) return;
     setState(() {
-      _scanning = true;
+      _busy++;
       _scanError = null;
     });
     try {
@@ -364,13 +423,14 @@ class _CameraScreenState extends State<CameraScreen>
     } catch (e) {
       if (mounted) setState(() => _scanError = '$e');
     } finally {
-      if (mounted) setState(() => _scanning = false);
+      if (mounted) setState(() => _busy--);
     }
   }
 
   void _unfreeze() {
     setState(() {
       _photo = null;
+      _scans.clear();
       _photoId = null;
       _labels = const [];
       _selected = null;
@@ -406,12 +466,16 @@ class _CameraScreenState extends State<CameraScreen>
   });
 
   /// Saves a word in the background; the tick and the card update once stored.
+  /// Saved while the second scan still runs, it gets its translation when
+  /// that scan is done, even if the photo is gone by then.
   Future<void> _saveWord(MirageObject object, Language language) async {
     final store = _store, photo = _photo, photoId = _photoId;
+    final second = _scans.second;
     if (store == null || photo == null || photoId == null) return;
     // The word that ends the tips counts as the first one too, so a replay
     // shows the card again.
     final first = store.length == 0 || !widget.settings.tipsDone;
+    final pending = second != null && !second.ready;
     try {
       final card = await store.save(
         language: language.code,
@@ -419,7 +483,11 @@ class _CameraScreenState extends State<CameraScreen>
         jpeg: photo,
         object: object,
         sceneObjects: _labels,
+        translation: _savedTranslation(second, object),
       );
+      if (pending) {
+        _translateLater(store, second, object, language, photoId);
+      }
       if (!mounted) return;
       setState(() {
         if (first) {
@@ -434,6 +502,24 @@ class _CameraScreenState extends State<CameraScreen>
       if (!widget.settings.tipsDone) _skipTips();
     } catch (e) {
       debugPrint('NOMEO could not save word: $e');
+    }
+  }
+
+  /// Adds the translation to a word that was saved before [second] was done.
+  Future<void> _translateLater(WordStore store, SecondScan second,
+      MirageObject object, Language language, String photoId) async {
+    try {
+      await second.done;
+      final translation = _savedTranslation(second, object);
+      if (translation == null) return;
+      await store.addTranslation(
+        language: language.code,
+        name: object.name,
+        photo: photoId,
+        translation: translation,
+      );
+    } catch (e) {
+      debugPrint('NOMEO could not save translation: $e');
     }
   }
 
@@ -479,8 +565,13 @@ class _CameraScreenState extends State<CameraScreen>
   }
 
   Future<void> _changeLanguage() async {
-    final picked = await showLanguagePage(context, widget.settings);
-    if (mounted && picked != null && picked != _language) _setLanguage(picked);
+    final main = _mainCode;
+    await showLanguagePage(context, widget.settings);
+    if (!mounted) return;
+    // Not only on "Done": "I speak" is saved even when the page is left with
+    // the back button.
+    final learning = widget.settings.learning;
+    if (learning != _language || _mainCode != main) _setLanguage(learning);
   }
 
   Future<void> _openWords() async {
@@ -502,6 +593,9 @@ class _CameraScreenState extends State<CameraScreen>
   Widget build(BuildContext context) {
     final sel = _selected;
     final saved = _savedLabels;
+    final second = _scans.second;
+    final translating = second == null || !second.ready;
+    final translation = sel == null ? null : _translation(second, _labels[sel]);
     final screen = MediaQuery.sizeOf(context);
     final inset = MediaQuery.paddingOf(context);
     // The space between the top bar and the word card.
@@ -567,6 +661,13 @@ class _CameraScreenState extends State<CameraScreen>
                     measureKey: _sheetKey,
                     saveKey: _saveKey,
                     name: _labels[sel].name,
+                    translation: translation,
+                    translating: translating,
+                    // Only once the answer is in: no flash of the button
+                    // while the second scan runs.
+                    onLookUp: !translating && translation == null
+                        ? () => _lookUp(sel)
+                        : null,
                     details: _labels[sel].details,
                     saved: saved.contains(sel),
                     onSpeak: () => _speak(sel),
@@ -927,4 +1028,30 @@ class _CameraScreenState extends State<CameraScreen>
       ),
     );
   }
+}
+
+/// The objects of a second scan of [jpeg] in [language] (English is
+/// Mirage's default, so it sends none).
+Future<List<Named>> secondScan(
+  MirageEngine engine,
+  Uint8List jpeg,
+  String language,
+) async {
+  final r = await engine.describeJpeg(
+    jpeg,
+    options: secondScanOptions,
+    language: language == 'en' ? null : language,
+  );
+  return [
+    for (final o in r.scan.objects)
+      (
+        name: o.name,
+        box: (
+          left: o.box.left,
+          top: o.box.top,
+          right: o.box.right,
+          bottom: o.box.bottom,
+        ),
+      ),
+  ];
 }

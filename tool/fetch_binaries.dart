@@ -1,5 +1,6 @@
 // Downloads the files the app needs but git doesn't keep: the Cactus engine
-// (prebuilt static libraries + header) and the Mirage model.
+// (prebuilt static libraries + header), the Mirage model and the offline
+// glossaries (tool/glossary/, Wiktionary data under CC BY-SA 4.0).
 //
 //   dart run tool/fetch_binaries.dart
 //
@@ -15,16 +16,24 @@ const cactusVersion = '4.2.2';
 const cactusRevision = 'd5ad8824d2f5305114f9b2eceb1e7c682b4edfc1';
 const mirageRevision = '3d03cee88c0acbe4e71b94b567ab14e6e55f40c9';
 
-const _cactus = 'https://huggingface.co/Cactus-Compute/cactus/resolve/'
+const _cactus =
+    'https://huggingface.co/Cactus-Compute/cactus/resolve/'
     '$cactusRevision/releases/$cactusVersion';
 const _mirage =
     'https://huggingface.co/Cactus-Compute/mirage/resolve/$mirageRevision';
+
+/// A GitHub Release of this repository holding the glossaries built by
+/// tool/glossary/build.py (see tool/glossary/README.md to publish a new one).
+const glossaryRelease = 'glossary-20261229';
+const _glossary =
+    'https://github.com/louteixeira/Nomeo/releases/download/'
+    '$glossaryRelease';
 
 const _header =
     '79d1afac0ae2945590b55253de71a69c4e8ac79bd4e7d5d53bafd4ece36bab1b';
 
 /// Local path → (url, sha256).
-const files = <String, (String, String)>{
+final files = <String, (String, String)>{
   'native/android-arm64/libcactus.a': (
     '$_cactus/android-arm64/libcactus.a',
     'c46f6455475f7af2c03490ad4f2723f5fe928c90096e1b23aaec4b00493b59ea',
@@ -39,6 +48,16 @@ const files = <String, (String, String)>{
     '$_mirage/mirage.cact',
     '4249a0f7515272ff76b9414bec17d7e7daf84b15b66c7fb4f17fce1e66f9f237',
   ),
+  for (final (lang, sha) in const [
+    ('de', '3a33ef8571e4baa15c5f28ae50729c9bae95eea8f0916fcfa59e3855ee39207a'),
+    ('en', '9ce7a3798f96ea533df83400311912372ed9d793bcbe7b791bb2bf7a30337f4e'),
+    ('es', '58f9900faa32f9ee4a9002a55f1e4b12c9e0f284b1b7f21b6e0e961ce2ce4985'),
+    ('fr', '23f466d46e0c285f1ee1a8a5f7ac276e14865565b7e264470770ba80a2824bb9'),
+    ('it', 'bb1100af91ae4b7907225fa60b25591629083321e45591f75a39f09b8766d303'),
+    ('nl', '7cb8a973d4cfbb0aa5cf2c99fa1a4425388a8d424fcb63cf057bd946866f899b'),
+    ('pl', '4fecc3c57a6ccd6fb58229e5e9f31ec1ccd3ff293756bc41c461c07c692e6535'),
+  ])
+    'assets/glossary/$lang.tsv.gz': ('$_glossary/$lang.tsv.gz', sha),
 };
 
 Future<void> main() async {
@@ -59,7 +78,10 @@ Future<void> main() async {
         part.parent.createSync(recursive: true);
         final response = await (await client.getUrl(Uri.parse(url))).close();
         if (response.statusCode != 200) {
-          throw HttpException('HTTP ${response.statusCode}', uri: Uri.parse(url));
+          throw HttpException(
+            'HTTP ${response.statusCode}',
+            uri: Uri.parse(url),
+          );
         }
         await response.pipe(part.openWrite());
         final got = await _sha256(part);

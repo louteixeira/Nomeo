@@ -14,6 +14,8 @@ class WordSheet extends StatefulWidget {
     this.onSave,
     this.saved = false,
     this.translation,
+    this.translating = false,
+    this.onLookUp,
     this.details = const [],
     this.saveKey,
     this.measureKey,
@@ -24,8 +26,17 @@ class WordSheet extends StatefulWidget {
 
   final String name;
 
-  /// Shown muted under the word once translations exist; nothing until then.
+  /// Shown in graphite under the word. Null while it is worked out, or when
+  /// there is none.
   final String? translation;
+
+  /// The translation is still being worked out (the second scan runs): the
+  /// line shows a quiet placeholder instead.
+  final bool translating;
+
+  /// Opens the word on Wiktionary: a "Look up" button in the translation's
+  /// place, offered when there is none.
+  final VoidCallback? onLookUp;
 
   /// Mirage's description words and the position (`gefleckt`, `links`).
   final List<String> details;
@@ -120,15 +131,15 @@ class _WordSheetState extends State<WordSheet> {
                                   ),
                                 ),
                               ),
-                              if (translation != null) ...[
+                              if (widget.translating) ...[
                                 const SizedBox(height: 2),
-                                Text(
+                                const _Translating(),
+                              ] else if (translation != null ||
+                                  widget.onLookUp != null) ...[
+                                const SizedBox(height: 2),
+                                _TranslationLine(
                                   translation,
-                                  style: TextStyle(
-                                    color: muted,
-                                    fontSize: 18,
-                                    height: 1.25,
-                                  ),
+                                  onLookUp: widget.onLookUp,
                                 ),
                               ],
                             ],
@@ -176,6 +187,79 @@ class _WordSheetState extends State<WordSheet> {
       ),
     );
   }
+}
+
+/// The word's meaning in graphite, or "Look up" when offered.
+class _TranslationLine extends StatelessWidget {
+  const _TranslationLine(this.translation, {this.onLookUp});
+
+  final String? translation;
+  final VoidCallback? onLookUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = translation;
+    final lookUp = onLookUp;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        if (t != null)
+          Text(
+            t,
+            style: const TextStyle(
+              color: Lume.graphite,
+              fontSize: 18,
+              height: 1.25,
+            ),
+          ),
+        if (lookUp != null)
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Lume.ink,
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: const TextStyle(
+                fontFamily: Lume.font,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            onPressed: lookUp,
+            child: const Text('Look up'),
+          ),
+      ],
+    );
+  }
+}
+
+/// The translation line while the second scan runs: a soft hairline bar
+/// where the word will be, at the line's height, so the card doesn't jump.
+class _Translating extends StatelessWidget {
+  const _Translating();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Translating',
+    child: SizedBox(
+      height: 22.5,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: const SizedBox(
+            width: 96,
+            height: 6,
+            child: LinearProgressIndicator(
+              backgroundColor: Lume.line,
+              color: Lume.graphite,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// One detail word as a quiet outlined tag.

@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'engine/mirage_engine.dart';
 import 'onboarding/onboarding.dart';
 import 'settings.dart';
+import 'ui/about_screen.dart';
 import 'ui/camera_screen.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Lume.registerFontLicence();
+  registerGlossaryLicence();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // The system photo picker needs no storage permission.
   final picker = ImagePickerPlatform.instance;
