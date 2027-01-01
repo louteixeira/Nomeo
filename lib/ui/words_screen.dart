@@ -1,10 +1,13 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../languages.dart';
 import '../speech.dart';
 import '../words/word_store.dart';
+import 'cut_out.dart';
+import 'object_in_photo.dart';
+import 'review_screen.dart';
 import 'theme.dart';
 
 /// "My words": the saved words in one language, as a grid of cut-outs.
@@ -13,11 +16,15 @@ class WordsScreen extends StatefulWidget {
     super.key,
     required this.store,
     required this.language,
+    required this.mainCode,
     required this.speech,
   });
 
   final WordStore store;
   final Language language;
+
+  /// The language the person speaks, which translations are in.
+  final String mainCode;
   final Speech speech;
 
   @override
@@ -37,6 +44,20 @@ class _WordsScreenState extends State<WordsScreen> {
       ),
     );
     if (deleted == true && mounted) setState(() {});
+  }
+
+  Future<void> _review() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReviewScreen(
+          store: widget.store,
+          language: widget.language,
+          mainCode: widget.mainCode,
+          speech: widget.speech,
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   @override
@@ -68,21 +89,161 @@ class _WordsScreenState extends State<WordsScreen> {
       ),
       body: cards.isEmpty
           ? _Empty(language: widget.language)
-          : GridView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 200,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.86,
-              ),
-              itemCount: cards.length,
-              itemBuilder: (_, i) => _Tile(
-                card: cards[i],
-                store: widget.store,
-                onTap: () => _open(cards[i]),
+          : CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(child: _reviewEntry()),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  sliver: SliverGrid.builder(
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 200,
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.86,
+                        ),
+                    itemCount: cards.length,
+                    itemBuilder: (_, i) => _Tile(
+                      card: cards[i],
+                      store: widget.store,
+                      onTap: () => _open(cards[i]),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _reviewEntry() {
+    final store = widget.store, code = widget.language.code;
+    final due = store.due(code);
+    return due.isEmpty
+        ? _NothingDue(next: store.nextDue(code))
+        : _ReviewCard(store: store, due: due, onReview: _review);
+  }
+}
+
+/// Above the grid when words are due: one of them in its photo, how many
+/// there are, and the button that starts.
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({
+    required this.store,
+    required this.due,
+    required this.onReview,
+  });
+
+  final WordStore store;
+  final List<WordCard> due;
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = due.length;
+    final shown = due.firstWhere(
+      (c) => store.inPhoto(c) != null,
+      orElse: () => due.first,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Lume.radius),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExcludeSemantics(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onReview,
+                // The photo would take the taps itself.
+                child: IgnorePointer(
+                  child: SizedBox(
+                    height: 160,
+                    child: SmallPhoto(store: store, card: shown, sticker: '?'),
+                  ),
+                ),
               ),
             ),
+            Container(
+              color: Lume.ink,
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+              // Large text puts the button under the count.
+              child: OverflowBar(
+                alignment: MainAxisAlignment.spaceBetween,
+                spacing: 12,
+                overflowSpacing: 12,
+                children: [
+                  Text(
+                    '$n ${n == 1 ? 'word' : 'words'} to review',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Lume.paper,
+                      foregroundColor: Lume.ink,
+                      minimumSize: const Size(0, 52),
+                    ),
+                    onPressed: onReview,
+                    child: Text('Review ${math.min(n, kSessionWords)}'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Above the grid when no word is due: when the next ones come back.
+class _NothingDue extends StatelessWidget {
+  const _NothingDue({required this.next});
+
+  final ({int days, int words})? next;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      child: Row(
+        children: [
+          const Icon(Icons.check_circle_outline, color: Lume.ink),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Nothing to review',
+                  style: TextStyle(
+                    color: Lume.ink,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
+                ),
+                if (next case (:final days, :final words))
+                  Text(
+                    '${words == 1 ? '1 word comes' : '$words words come'} back '
+                    '${days == 1 ? 'tomorrow' : 'in $days days'}',
+                    style: const TextStyle(
+                      color: Lume.graphite,
+                      fontSize: 16,
+                      height: 1.35,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -164,7 +325,7 @@ class _Tile extends StatelessWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(14),
-                child: _Picture(store: store, card: card, index: 0),
+                child: CutOut(store: store, picture: card.pictures.elementAtOrNull(0)),
               ),
             ),
           ),
@@ -187,57 +348,6 @@ class _Tile extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// One cut-out, or a quiet placeholder if the word has none.
-class _Picture extends StatelessWidget {
-  const _Picture({
-    required this.store,
-    required this.card,
-    required this.index,
-  });
-
-  final WordStore store;
-  final WordCard card;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    if (index >= card.pictures.length) {
-      return Icon(
-        Icons.image_not_supported_outlined,
-        color: Theme.of(context).colorScheme.outline,
-      );
-    }
-    Widget image({Color? tint}) => Image.file(
-      store.file(card.pictures[index].file),
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-      color: tint,
-      colorBlendMode: tint == null ? null : BlendMode.srcIn,
-      errorBuilder: (context, _, _) => tint != null
-          ? const SizedBox.shrink()
-          : Icon(
-              Icons.broken_image_outlined,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-    );
-    // A soft shadow the shape of the cut-out, so it sits on the paper like
-    // a sticker, and white things (a wall) don't vanish into it.
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Transform.translate(
-          offset: const Offset(0, 2),
-          child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-            child: image(tint: const Color(0x47000000)),
-          ),
-        ),
-        image(),
-      ],
     );
   }
 }
@@ -312,22 +422,14 @@ class _WordScreenState extends State<WordScreen> {
               child: pictures.length <= 1
                   ? Padding(
                       padding: const EdgeInsets.all(24),
-                      child: _Picture(
-                        store: widget.store,
-                        card: card,
-                        index: 0,
-                      ),
+                      child: CutOut(store: widget.store, picture: card.pictures.elementAtOrNull(0)),
                     )
                   : PageView.builder(
                       itemCount: pictures.length,
                       onPageChanged: (p) => setState(() => _page = p),
                       itemBuilder: (_, i) => Padding(
                         padding: const EdgeInsets.all(24),
-                        child: _Picture(
-                          store: widget.store,
-                          card: card,
-                          index: i,
-                        ),
+                        child: CutOut(store: widget.store, picture: card.pictures.elementAtOrNull(i)),
                       ),
                     ),
             ),
@@ -424,7 +526,7 @@ class _DeleteDialog extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Lume.line),
                   ),
-                  child: _Picture(store: store, card: card, index: 0),
+                  child: CutOut(store: store, picture: card.pictures.elementAtOrNull(0)),
                 ),
                 const SizedBox(width: 16),
                 Expanded(

@@ -131,7 +131,7 @@ class LabelOverlay extends StatelessWidget {
 
   /// The free space between the bars, where stickers and their rings stay
   /// (defaults to below the status bar). While zoomed, stickers whose
-  /// object the zoom pushes outside it hide.
+  /// object the zoom pushes outside it hide, except the selected one.
   final Rect? stickerArea;
 
   /// A tap that hit no sticker and no object.
@@ -174,7 +174,9 @@ class LabelOverlay extends StatelessWidget {
         if (sel != null && ordered.remove(sel)) ordered.add(sel);
         final places = <int, StickerPlace>{
           for (final i in ordered)
-            if (zoom == null || area.contains(map.point(anchors[i])))
+            if (zoom == null ||
+                i == sel ||
+                area.contains(map.point(anchors[i])))
               i: placeSticker(
                 map.point(anchors[i]),
                 WordSticker.measure(
@@ -215,7 +217,7 @@ class LabelOverlay extends StatelessWidget {
                   ),
                 ),
               for (final MapEntry(key: i, value: p) in places.entries)
-                ..._sticker(i, p),
+                ..._sticker(i, p, area.width),
             ],
           ),
         );
@@ -255,8 +257,9 @@ class LabelOverlay extends StatelessWidget {
     return best;
   }
 
-  /// The ring on the object and the pill above it. Taps go to the overlay.
-  List<Widget> _sticker(int i, StickerPlace p) {
+  /// The ring on the object and the pill above it, which shrinks to
+  /// [maxWidth]. Taps go to the overlay.
+  List<Widget> _sticker(int i, StickerPlace p, double maxWidth) {
     final selected = i == this.selected;
     return [
       Positioned(
@@ -272,12 +275,18 @@ class LabelOverlay extends StatelessWidget {
         child: FractionalTranslation(
           translation: const Offset(-0.5, -1),
           child: IgnorePointer(
-            child: WordSticker(
-              key: i == target ? targetKey : null,
-              name: labels[i].name,
-              selected: selected,
-              saved: saved.contains(i),
-              onTap: () => onTap(i),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: math.max(0, maxWidth)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: WordSticker(
+                  key: i == target ? targetKey : null,
+                  name: labels[i].name,
+                  selected: selected,
+                  saved: saved.contains(i),
+                  onTap: () => onTap(i),
+                ),
+              ),
             ),
           ),
         ),

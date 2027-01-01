@@ -55,7 +55,7 @@ void main() {
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) =>
-                    WordsScreen(store: s, language: german, speech: _Quiet()),
+                    WordsScreen(store: s, language: german, mainCode: 'en', speech: _Quiet()),
               ),
             ),
             child: const Text('camera'),

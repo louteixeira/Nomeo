@@ -7,14 +7,21 @@ class Speech {
   final _tts = FlutterTts();
   String? _locale;
 
+  /// Counts calls, so a word whose voice was still loading isn't spoken after
+  /// [stop] or a newer word.
+  int _call = 0;
+
   Future<void> say(String text, Language language) async {
+    final call = ++_call;
     final locale = await _pickLocale(language);
     if (locale != _locale) {
       await _tts.setLanguage(locale);
       _locale = locale;
     }
     await _tts.setSpeechRate(0.45);
+    if (call != _call) return;
     await _tts.stop();
+    if (call != _call) return;
     await _tts.speak(text);
   }
 
@@ -39,7 +46,10 @@ class Speech {
     }
   }
 
-  Future<void> stop() => _tts.stop();
+  Future<void> stop() async {
+    _call++;
+    await _tts.stop();
+  }
 }
 
 /// Reads flutter_tts's `getVoices` list on Android (maps with `locale`,

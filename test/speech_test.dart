@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nomeo/languages.dart';
 import 'package:nomeo/speech.dart';
 
 Map<String, String> voice(
@@ -55,5 +59,27 @@ void main() {
       ], 'de'),
       isNull,
     );
+  });
+
+  testWidgets('stopped while the voice loads, a word is not spoken', (
+    tester,
+  ) async {
+    const tts = MethodChannel('flutter_tts');
+    final loading = Completer<Object?>();
+    final spoken = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(tts, (c) {
+      if (c.method == 'speak') spoken.add(c.arguments);
+      return c.method == 'isLanguageAvailable'
+          ? loading.future
+          : Future.value(1);
+    });
+    final speech = Speech();
+    final said = speech.say('Tasse', languages.first);
+    await speech.stop();
+    loading.complete(true);
+    await said;
+    expect(spoken, isEmpty);
+    await speech.say('Tasse', languages.first);
+    expect(spoken, hasLength(1));
   });
 }
