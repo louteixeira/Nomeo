@@ -153,10 +153,14 @@ class _ReviewCard extends StatelessWidget {
           children: [
             ExcludeSemantics(
               child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: onReview,
-                child: SizedBox(
-                  height: 160,
-                  child: SmallPhoto(store: store, card: shown, sticker: '?'),
+                // The photo would take the taps itself.
+                child: IgnorePointer(
+                  child: SizedBox(
+                    height: 160,
+                    child: SmallPhoto(store: store, card: shown, sticker: '?'),
+                  ),
                 ),
               ),
             ),

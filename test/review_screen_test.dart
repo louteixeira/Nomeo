@@ -243,9 +243,37 @@ void main() {
     expect(s.due('de'), hasLength(1));
   });
 
-  testWidgets('a tap on the object shows the word', (tester) async {
+  testWidgets('a double tap on the last word still shows the end', (
+    tester,
+  ) async {
+    await open(tester, await store(tester, 12));
+    await tap(tester, 'Review 10');
+    for (var i = 1; i < 10; i++) {
+      await tap(tester, 'Show the word');
+      await tap(tester, 'Knew it', then: '${i + 1} of 10');
+    }
+    await tap(tester, 'Show the word');
+    final at = tester.getCenter(find.text('Knew it'));
+    await tester.tapAt(at);
+    for (var i = 0; i < 100 && find.text('Done').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    expect(find.text('You knew 10 of 10'), findsOneWidget);
+    await tap(tester, 'Review 2 more');
+    expect(find.text('1 of 2'), findsOneWidget);
+  });
+
+  testWidgets('a tap on the photo in My words starts, one on the object '
+      'shows the word', (tester) async {
     await open(tester, await store(tester, 1));
-    await tap(tester, 'Review 1');
+    await tester.tapAt(tester.getCenter(find.byType(SmallPhoto)));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 1'), findsOneWidget);
     await tester.tap(find.byType(WordSticker), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('Knew it'), findsOneWidget);

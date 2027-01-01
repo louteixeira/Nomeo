@@ -565,38 +565,40 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Done'),
-                  ),
-                  if (waiting > 0) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: () => setState(_start),
-                      child: Text(
-                        'Review ${math.min(waiting, kSessionWords)} more',
-                      ),
+            _Settling(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Done'),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      waiting == 1
-                          ? '1 word is still waiting'
-                          : '$waiting words are still waiting',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Lume.graphite,
-                        fontSize: 16,
-                        height: 1.35,
+                    if (waiting > 0) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: () => setState(_start),
+                        child: Text(
+                          'Review ${math.min(waiting, kSessionWords)} more',
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      Text(
+                        waiting == 1
+                            ? '1 word is still waiting'
+                            : '$waiting words are still waiting',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Lume.graphite,
+                          fontSize: 16,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ],
