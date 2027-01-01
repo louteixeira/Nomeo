@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
 import '../engine/cutout.dart';
@@ -12,6 +14,9 @@ import '../engine/mirage_result.dart';
 /// Pictures kept per word: a few photos carry the meaning better than one.
 const int kMaxPictures = 3;
 
+/// Days until a word is due again, by the box a review puts it in (1 to 6).
+const List<int> kBoxDays = [1, 3, 7, 14, 30, 60];
+
 /// One cut-out of a word, from one photo.
 class WordPicture {
   const WordPicture({
@@ -19,6 +24,7 @@ class WordPicture {
     required this.photo,
     this.details = const [],
     this.translation,
+    this.object,
   });
 
   /// PNG file name inside the store's directory.
@@ -33,11 +39,16 @@ class WordPicture {
   /// What the word card showed for it in that photo, when anything.
   final SavedTranslation? translation;
 
+  /// The object's name in the photo's [Scene], once the word was changed.
+  /// Null while it still is the card's name.
+  final String? object;
+
   Map<String, Object?> toJson() => {
         'file': file,
         'photo': photo,
         'details': details,
         if (translation case final t?) 'translation': t.toJson(),
+        'object': ?object,
       };
 
   factory WordPicture.fromJson(Map<String, Object?> j) => WordPicture(
@@ -48,6 +59,7 @@ class WordPicture {
           final Map t => SavedTranslation.fromJson(t.cast()),
           _ => null,
         },
+        object: j['object'] as String?,
       );
 }
 
@@ -82,7 +94,7 @@ class WordCard {
   /// Language code, from the picker (`de`, `fr`…).
   final String language;
 
-  /// The word as Mirage first wrote it.
+  /// The word as Mirage first wrote it, or as the person changed it.
   final String name;
   final DateTime added;
 
@@ -96,6 +108,10 @@ class WordCard {
   SavedTranslation? translation;
 
   String get key => wordKey(language, name);
+
+  /// Never reviewed: [WordStore.save] makes a word due the moment it is added,
+  /// and a review moves that to the start of a day.
+  bool get isNew => due == added;
 
   Map<String, Object?> toJson() => {
         'language': language,
@@ -123,6 +139,10 @@ class WordCard {
         ],
       );
 }
+
+/// A word in the photo it was saved from: the picture, its photo and the
+/// object on it.
+typedef WordInPhoto = ({WordPicture picture, Scene scene, MirageObject object});
 
 /// A photo kept for quizzes: the shrunk JPEG and the labelled objects on it,
 /// named in [language].
@@ -206,6 +226,10 @@ class WordStore {
   final Map<String, Scene> _scenes;
   Future<void> _queue = Future.value();
 
+  /// The clock, which tests set.
+  @visibleForTesting
+  DateTime Function() now = DateTime.now;
+
   /// Opens the store in `getApplicationSupportDirectory()/words`, or [dir].
   static Future<WordStore> open([Directory? dir]) async {
     dir ??= Directory('${(await getApplicationSupportDirectory()).path}/words');
@@ -238,11 +262,80 @@ class WordStore {
           if (s.language == language) s,
       ];
 
+  /// The words to review in [language], in the order to ask them: those
+  /// reviewed before (longest due first), then new ones (oldest first), so a
+  /// missed word doesn't wait behind every new one. Words without any picture
+  /// left can't be asked.
+  List<WordCard> due(String language) {
+    final t = now();
+    return [
+      for (final c in _cards.values)
+        if (c.language == language &&
+            (c.isNew || !c.due.isAfter(t)) &&
+            _hasPicture(c))
+          c,
+    ]..sort((a, b) => a.isNew == b.isNew
+        ? a.due.compareTo(b.due)
+        : (a.isNew ? 1 : -1));
+  }
+
+  /// When the next words in [language] that aren't due yet come back: in how
+  /// many days, and how many of them that day. Null when there are none.
+  ({int days, int words})? nextDue(String language) {
+    final t = now();
+    final later = [
+      for (final c in _cards.values)
+        if (c.language == language &&
+            !c.isNew &&
+            c.due.isAfter(t) &&
+            _hasPicture(c))
+          // In UTC every day has 24 hours.
+          DateTime.utc(c.due.year, c.due.month, c.due.day)
+              .difference(DateTime.utc(t.year, t.month, t.day))
+              .inDays,
+    ];
+    if (later.isEmpty) return null;
+    final days = later.reduce(math.min);
+    return (days: days, words: later.where((d) => d == days).length);
+  }
+
+  bool _hasPicture(WordCard card) =>
+      cutout(card) != null || inPhoto(card) != null;
+
+  /// [card]'s first picture whose photo is still there with its object on it.
+  WordInPhoto? inPhoto(WordCard card) {
+    for (final p in card.pictures) {
+      final scene = _scenes['${p.photo}-${card.language}'];
+      if (scene == null || !_readable(scene.file)) continue;
+      final key = wordKey(card.language, p.object ?? card.name);
+      for (final o in scene.objects) {
+        if (wordKey(card.language, o.name) == key) {
+          return (picture: p, scene: scene, object: o);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// [card]'s first picture whose cut-out is still there.
+  WordPicture? cutout(WordCard card) {
+    for (final p in card.pictures) {
+      if (_readable(p.file)) return p;
+    }
+    return null;
+  }
+
+  bool _readable(String name) => file(name).statSync().size > 0;
+
   /// How many words are saved, in every language.
   int get length => _cards.length;
 
   bool has(String language, String name) =>
       _cards.containsKey(wordKey(language, name));
+
+  /// [card] as it is stored now; null once it was deleted or changed into
+  /// another word.
+  WordCard? current(WordCard card) => _cards[card.key];
 
   File file(String name) => File('${dir.path}/$name');
 
@@ -261,7 +354,7 @@ class WordStore {
       _serial(() async {
         final key = wordKey(language, object.name);
         final sceneId = '$photo-$language';
-        final now = DateTime.now();
+        final now = this.now();
         final card = _cards[key] ??
             WordCard(language: language, name: object.name, added: now, due: now);
         final wantsPicture = card.pictures.length < kMaxPictures &&
@@ -333,26 +426,104 @@ class WordStore {
       photo: p.photo,
       details: p.details,
       translation: translation,
+      object: p.object,
     );
   }
 
-  /// Removes a word and its cut-outs. Scenes stay for quizzes.
-  Future<void> delete(WordCard card) => _serial(() async {
-        if (_cards.remove(card.key) == null) return;
+  /// Notes that the person [knew] the word or missed it. Known: one box up,
+  /// so it comes back later each time. Missed: back to box 1, due tomorrow.
+  /// Does nothing when the word was deleted meanwhile.
+  Future<void> review(WordCard card, {required bool knew}) =>
+      _serial(() async {
+        final c = _cards[card.key];
+        if (c == null) return;
+        final (box, due) = (c.box, c.due);
+        c.box = knew ? math.min(box + 1, kBoxDays.length) : 1;
+        c.due = _dayIn(kBoxDays[c.box - 1]);
         try {
           await _write();
         } catch (_) {
-          _cards[card.key] = card;
+          c
+            ..box = box
+            ..due = due;
           rethrow;
         }
-        for (final p in card.pictures) {
-          try {
-            await file(p.file).delete();
-          } on FileSystemException {
-            // Already gone.
-          }
-        }
       });
+
+  /// The start of the local day [days] from today. Not by adding hours: days
+  /// when the clock changes have 23 or 25.
+  DateTime _dayIn(int days) {
+    final t = now();
+    return DateTime(t.year, t.month, t.day + days);
+  }
+
+  /// Changes a word that was named wrongly to [name]. It keeps its pictures,
+  /// loses its translations (they were the other word's) and is due tomorrow.
+  /// When [name] is saved already, that word stays as it is and takes the
+  /// pictures it has room for.
+  Future<void> rename(WordCard card, String name) => _serial(() async {
+        name = name.trim();
+        final old = _cards[card.key];
+        if (old == null || name.isEmpty) return;
+        final same = _cards[wordKey(old.language, name)];
+        final into = identical(same, old) ? null : same;
+        final pictures = [...?into?.pictures];
+        final left = <WordPicture>[];
+        for (final p in old.pictures) {
+          final fits = into == null ||
+              pictures.length < kMaxPictures &&
+                  !pictures.any((q) => q.photo == p.photo);
+          (fits ? pictures : left).add(WordPicture(
+            file: p.file,
+            photo: p.photo,
+            details: p.details,
+            object: p.object ?? old.name,
+          ));
+        }
+        final renamed = WordCard(
+          language: old.language,
+          name: into?.name ?? name,
+          added: into?.added ?? old.added,
+          due: into?.due ?? _dayIn(1),
+          box: into?.box ?? 1,
+          translation: into?.translation,
+          pictures: pictures,
+        );
+        _cards.remove(old.key);
+        _cards[renamed.key] = renamed;
+        try {
+          await _write();
+        } catch (_) {
+          _cards.remove(renamed.key);
+          _cards[old.key] = old;
+          if (into != null) _cards[into.key] = into;
+          rethrow;
+        }
+        await _deleteFiles(left);
+      });
+
+  /// Removes a word and its cut-outs. Scenes stay for quizzes.
+  Future<void> delete(WordCard card) => _serial(() async {
+        final c = _cards.remove(card.key);
+        if (c == null) return;
+        try {
+          await _write();
+        } catch (_) {
+          _cards[c.key] = c;
+          rethrow;
+        }
+        await _deleteFiles(c.pictures);
+      });
+
+  Future<void> _deleteFiles(List<WordPicture> pictures) async {
+    for (final p in pictures) {
+      try {
+        await file(p.file).delete();
+      } on FileSystemException {
+        // Already gone.
+      }
+    }
+  }
 
   Future<T> _serial<T>(Future<T> Function() task) {
     final result = _queue.then((_) => task());

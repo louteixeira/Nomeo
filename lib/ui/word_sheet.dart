@@ -1,6 +1,20 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../glossary.dart' show wiktionaryUrl;
+import '../languages.dart';
 import 'theme.dart';
+
+/// Opens [word] on Wiktionary, in the browser (online, only on press).
+void lookUp(String word, Language language) {
+  launchUrl(
+    wiktionaryUrl(word, language.english),
+    mode: LaunchMode.externalApplication,
+  ).catchError((Object e) {
+    debugPrint('NOMEO could not open Wiktionary: $e');
+    return false;
+  });
+}
 
 /// The card at the bottom of the frozen photo for the tapped sticker: the
 /// word, a speaker, its details and the one button that saves it.
@@ -69,7 +83,7 @@ class _WordSheetState extends State<WordSheet> {
   @override
   Widget build(BuildContext context) {
     final translation = widget.translation;
-    const fg = Lume.ink, muted = Lume.graphite, line = Lume.line;
+    const muted = Lume.graphite, line = Lume.line;
     return GestureDetector(
       onVerticalDragUpdate: (d) =>
           setState(() => _drag = (_drag + d.delta.dy).clamp(0, 400)),
@@ -78,120 +92,154 @@ class _WordSheetState extends State<WordSheet> {
         key: widget.measureKey,
         duration: Duration(milliseconds: _drag == 0 ? 150 : 0),
         transform: Matrix4.translationValues(0, _drag, 0),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Lume.paper,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(Lume.sheetRadius),
+        child: PaperSheet(
+          bottom: 24,
+          children: [
+            WordHeading(
+              name: widget.name,
+              onSpeak: widget.onSpeak,
+              below: widget.translating
+                  ? const _Translating()
+                  : translation != null || widget.onLookUp != null
+                  ? TranslationLine(translation, onLookUp: widget.onLookUp)
+                  : null,
             ),
-            boxShadow: const [
-              BoxShadow(color: Color(0x40000000), blurRadius: 24),
-            ],
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            if (widget.details.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: line,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: widget.onSpeak,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // A long compound shrinks to one line.
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  widget.name,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    color: fg,
-                                    fontSize: 34,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.1,
-                                  ),
-                                ),
-                              ),
-                              if (widget.translating) ...[
-                                const SizedBox(height: 2),
-                                const _Translating(),
-                              ] else if (translation != null ||
-                                  widget.onLookUp != null) ...[
-                                const SizedBox(height: 2),
-                                _TranslationLine(
-                                  translation,
-                                  onLookUp: widget.onLookUp,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      IconButton.outlined(
-                        tooltip: 'Say it',
-                        style: IconButton.styleFrom(
-                          foregroundColor: fg,
-                          side: BorderSide(color: fg, width: 1.5),
-                          minimumSize: const Size.square(52),
-                        ),
-                        onPressed: widget.onSpeak,
-                        icon: const Icon(Icons.volume_up_rounded),
-                      ),
-                    ],
-                  ),
-                  if (widget.details.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final d in widget.details)
-                          _Tag(d, color: muted, line: line),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 22),
-                  Padding(
-                    key: widget.saveKey,
-                    padding: EdgeInsets.zero,
-                    child: _SaveButton(
-                      saved: widget.saved,
-                      onPressed: widget.onSave,
-                    ),
-                  ),
+                  for (final d in widget.details)
+                    _Tag(d, color: muted, line: line),
                 ],
               ),
+            ],
+            const SizedBox(height: 22),
+            Padding(
+              key: widget.saveKey,
+              padding: EdgeInsets.zero,
+              child: _SaveButton(
+                saved: widget.saved,
+                onPressed: widget.onSave,
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
+/// The paper sheet at the bottom of a photo: a handle, then [children], with
+/// [bottom] free under them. Scrolls when it has less room than it needs.
+class PaperSheet extends StatelessWidget {
+  const PaperSheet({super.key, required this.bottom, required this.children});
+
+  final double bottom;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Lume.paper,
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(Lume.sheetRadius),
+      ),
+      boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 24)],
+    ),
+    child: SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        primary: false,
+        padding: EdgeInsets.fromLTRB(24, 8, 24, bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Lume.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            ...children,
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A word in large type with its speaker; [below] it, what it means.
+class WordHeading extends StatelessWidget {
+  const WordHeading({
+    super.key,
+    required this.name,
+    required this.onSpeak,
+    this.below,
+  });
+
+  final String name;
+  final VoidCallback onSpeak;
+  final Widget? below;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: GestureDetector(
+          onTap: onSpeak,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // A long compound shrinks to one line.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Lume.ink,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+              if (below case final below?) ...[
+                const SizedBox(height: 2),
+                below,
+              ],
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+      IconButton.outlined(
+        tooltip: 'Say it',
+        style: IconButton.styleFrom(
+          foregroundColor: Lume.ink,
+          side: const BorderSide(color: Lume.ink, width: 1.5),
+          minimumSize: const Size.square(52),
+        ),
+        onPressed: onSpeak,
+        icon: const Icon(Icons.volume_up_rounded),
+      ),
+    ],
+  );
+}
+
 /// The word's meaning in graphite, or "Look up" when offered.
-class _TranslationLine extends StatelessWidget {
-  const _TranslationLine(this.translation, {this.onLookUp});
+class TranslationLine extends StatelessWidget {
+  const TranslationLine(this.translation, {super.key, this.onLookUp});
 
   final String? translation;
   final VoidCallback? onLookUp;

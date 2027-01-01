@@ -9,12 +9,10 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../engine/frame.dart';
 import '../engine/mirage_engine.dart';
 import '../engine/mirage_result.dart';
-import '../glossary.dart' show wiktionaryUrl;
 import '../glossary_assets.dart';
 import '../languages.dart';
 import '../onboarding/guide.dart';
@@ -386,18 +384,6 @@ class _CameraScreenState extends State<CameraScreen>
     return SavedTranslation(text: text, language: second.into);
   }
 
-  /// Opens the word on Wiktionary, in the browser (online, only on press).
-  void _lookUp(int i) {
-    final language = _labelsLanguage ?? _language;
-    launchUrl(
-      wiktionaryUrl(_labels[i].name, language.english),
-      mode: LaunchMode.externalApplication,
-    ).catchError((Object e) {
-      debugPrint('NOMEO could not open Wiktionary: $e');
-      return false;
-    });
-  }
-
   /// Shows every object's area right after a scan, then fades it out.
   void _flashAllAreas() {
     _flashTimer?.cancel();
@@ -580,8 +566,12 @@ class _CameraScreenState extends State<CameraScreen>
     setState(() => _wordsBadge = false);
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            WordsScreen(store: store, language: _language, speech: _speech),
+        builder: (_) => WordsScreen(
+          store: store,
+          language: _language,
+          mainCode: _mainCode,
+          speech: _speech,
+        ),
       ),
     );
     if (mounted) setState(() {});
@@ -666,7 +656,8 @@ class _CameraScreenState extends State<CameraScreen>
                     // Only once the answer is in: no flash of the button
                     // while the second scan runs.
                     onLookUp: !translating && translation == null
-                        ? () => _lookUp(sel)
+                        ? () => lookUp(
+                            _labels[sel].name, _labelsLanguage ?? _language)
                         : null,
                     details: _labels[sel].details,
                     saved: saved.contains(sel),

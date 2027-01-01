@@ -256,24 +256,6 @@ class SavedDot extends StatelessWidget {
   );
 }
 
-/// A hollow ring: the word is due for review.
-class DueRing extends StatelessWidget {
-  const DueRing({super.key, this.size = 9, this.color});
-
-  final double size;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: color ?? Lume.accent, width: size * 0.2),
-    ),
-  );
-}
-
 /// "nomeo" with both o's drawn as focus rings: a ring around a dot, the
 /// same mark the app puts on objects in the photo.
 class Wordmark extends StatelessWidget {
